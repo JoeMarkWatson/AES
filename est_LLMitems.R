@@ -1,3 +1,22 @@
+# Resolve paths relative to this script, independently of the working directory.
+.aes_script_dir <- local({
+  source_files <- lapply(sys.frames(), function(frame) frame$ofile)
+  source_files <- Filter(function(path) is.character(path) && length(path) == 1L, source_files)
+  if (length(source_files)) {
+    script_path <- tail(source_files, 1L)[[1L]]
+  } else {
+    script_args <- grep("^--file=", commandArgs(trailingOnly = FALSE), value = TRUE)
+    if (length(script_args)) {
+      script_path <- sub("^--file=", "", script_args[[1L]])
+    } else if (requireNamespace("rstudioapi", quietly = TRUE) && rstudioapi::isAvailable()) {
+      script_path <- rstudioapi::getActiveDocumentContext()$path
+    } else {
+      stop("Run this script with source(), Rscript, or from its saved RStudio document.")
+    }
+  }
+  if (!nzchar(script_path)) stop("Save the script before resolving private workbook paths.")
+  dirname(normalizePath(script_path, mustWork = TRUE))
+})
 # # # A run for "Best All Items" and "Top 5" models using the incremental scores CSV # # #
 
 # # 1. Load packages and Define Functions ----
@@ -86,7 +105,7 @@ find_all_candidate_performance <- function(df, fitc, fitc_params, item_prefixes,
 
 # # 2. Setup and Data Loading ----
 
-root <- '/Users/jw/Desktop/dt/jbs_work/Psychometrician_position/ivan proj/'
+root <- paste0(dirname(.aes_script_dir), "/")
 
 # Load the closed items and the new incremental scores CSV
 closed_items_df <- read.csv(paste0(root, 'cdftlm_train_pur_d2UPDATED.csv'))
@@ -125,7 +144,7 @@ print(all_candidate_items_performance %>% arrange(gsub(".$", "", item)))
 
 # Optional: Save this comprehensive file for later analysis
 write.csv(all_candidate_items_performance, 
-          paste0(root, "git_repo/output/all_candidate_items_performance.csv"), 
+          file.path(.aes_script_dir, "output/all_candidate_items_performance.csv"),
           row.names = FALSE)
 
 
@@ -210,7 +229,7 @@ plot(fit_bciai, type = 'info', main = 'Test Information for Best All Items Model
 lines(theta_range, testinfo(fitc, theta_range), col = 'red')
 legend("topright", legend = c("fit_bciai", "Closed Items Only"), col = c("black", "red"), lty = 1)
 
-save(fit_bciai, file = paste0(root, "git_repo/output/fit_bciai_incremental.RData"))
+save(fit_bciai, file = file.path(.aes_script_dir, "output/fit_bciai_incremental.RData"))
 print("Successfully created, checked, and saved fit_bciai_incremental.RData")
 
 
@@ -265,7 +284,7 @@ if (nrow(items_to_keep_top5) > 0) {
   lines(theta_range, testinfo(fitc, theta_range), col = 'red')
   legend("topright", legend = c("fit_top5", "Closed Items Only"), col = c("black", "red"), lty = 1)
   
-  save(fit_top5, file = paste0(root, "git_repo/output/fit_top5_incremental.RData"))
+  save(fit_top5, file = file.path(.aes_script_dir, "output/fit_top5_incremental.RData"))
   print("Successfully created, checked, and saved fit_top5_incremental.RData")
   
 }

@@ -1,5 +1,33 @@
+# R
 .Rhistory
 **/*.RData
+
+# Environment variables and virtual environments
 **/*.env
 **/.env
-venv
+venv/
+.venv/
+
+# PyCharm
+.idea/
+
+# Python
+__pycache__/
+*.pyc
+
+# macOS
+.DS_Store
+
+# Private datasets (add their exact paths below)
+# e.g. private_data/
+
+# Private human inputs, credentials, and local evaluation artifacts
+/data_Joe_*.xlsx
+/cdft*.csv
+/DS_sentsOutput_4prompts_incremental_d2.csv
+/ideation_df*.csv
+/anx_df*.csv
+/api_key/
+/private_data/
+/corrected_split_evaluation/
+**/*.rds

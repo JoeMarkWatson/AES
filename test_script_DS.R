@@ -1,8 +1,26 @@
+# Resolve paths relative to this script, independently of the working directory.
+.aes_script_dir <- local({
+  source_files <- lapply(sys.frames(), function(frame) frame$ofile)
+  source_files <- Filter(function(path) is.character(path) && length(path) == 1L, source_files)
+  if (length(source_files)) {
+    script_path <- tail(source_files, 1L)[[1L]]
+  } else {
+    script_args <- grep("^--file=", commandArgs(trailingOnly = FALSE), value = TRUE)
+    if (length(script_args)) {
+      script_path <- sub("^--file=", "", script_args[[1L]])
+    } else if (requireNamespace("rstudioapi", quietly = TRUE) && rstudioapi::isAvailable()) {
+      script_path <- rstudioapi::getActiveDocumentContext()$path
+    } else {
+      stop("Run this script with source(), Rscript, or from its saved RStudio document.")
+    }
+  }
+  if (!nzchar(script_path)) stop("Save the script before resolving private workbook paths.")
+  dirname(normalizePath(script_path, mustWork = TRUE))
+})
 # # # Model Comparison Script # # #
 # Script compares the performance of the baseline, bciai, and top5 models through a CAT simulation
 
-current_path = rstudioapi::getActiveDocumentContext()$path
-setwd(dirname(current_path))
+setwd(.aes_script_dir)
 
 # # 1. Load Packages ----
 
@@ -256,16 +274,70 @@ perform_anova_analysis <- function(obj_list, data_index, dv_name, color_mapping)
 
 # # 3. Execute Analysis ----
 
-root <- '/Users/jw/Desktop/dt/jbs_work/Psychometrician_position/ivan proj/'
+root <- paste0(dirname(.aes_script_dir), "/")
+
+# Every execution gets a new private directory; historical outputs cannot be overwritten.
+run_parent <- file.path(dirname(.aes_script_dir), "corrected_split_evaluation")
+dir.create(run_parent, recursive = TRUE, showWarnings = FALSE, mode = "0700")
+output_dir <- tempfile(paste0(format(Sys.time(), "%Y%m%d_%H%M%S"), "_"), tmpdir = run_parent)
+stopifnot(dir.create(output_dir, mode = "0700"))
+private_output <- function(name) file.path(output_dir, name)
+set.seed(20260319) # Reproducible evaluation; all CAT defaults remain unchanged.
+rng_initial <- .Random.seed
+writeLines(capture.output(sessionInfo()), private_output("sessionInfo.txt"))
+file.copy(file.path(.aes_script_dir, "test_script_DS.R"), private_output("executed_script.R"), overwrite = FALSE)
+input_files <- c(file.path(root, c("cdftlm_train_pur_d2UPDATED.csv", "cdftlm_test_d2UPDATED.csv",
+  "cdft_trans4mini_essay_n_sents_d2.csv", "DS_sentsOutput_4prompts_incremental_d2.csv", "ideation_df_TEMPd2.csv")),
+  file.path(.aes_script_dir, "output", c("fit_closed_d2_real.RData", "fit_bciai_incremental.RData", "fit_top5_incremental.RData")),
+  file.path(.aes_script_dir, "test_script_DS.R"))
+stopifnot(all(file.exists(input_files)))
+write.csv(data.frame(file = input_files, sha256 = vapply(input_files, function(f)
+  digest::digest(file = f, algo = "sha256"), character(1))), private_output("input_model_code_hashes.csv"), row.names = FALSE)
+writeLines(c(paste("Git revision:", system2("git", c("-C", shQuote(.aes_script_dir), "rev-parse", "HEAD"), stdout = TRUE)),
+  paste("Working tree modified:", length(system2("git", c("-C", shQuote(.aes_script_dir), "status", "--porcelain"), stdout = TRUE)) > 0L),
+  "CAT seed: 20260319; split verification seed: 0 (restored before evaluation)."), private_output("provenance.txt"))
 
 # Load models and data
-load(paste0(root, "git_repo/output/fit_closed_d2_real.RData"))
-load(paste0(root, "git_repo/output/fit_bciai_incremental.RData"))
-load(paste0(root, "git_repo/output/fit_top5_incremental.RData"))
-closed_items_test <- read.csv(paste0(root, 'cdftlm_test_d2.csv'))
+load(file.path(.aes_script_dir, "output/fit_closed_d2_real.RData"))
+load(file.path(.aes_script_dir, "output/fit_bciai_incremental.RData"))
+load(file.path(.aes_script_dir, "output/fit_top5_incremental.RData"))
+closed_items_test <- read.csv(paste0(root, 'cdftlm_test_d2UPDATED.csv'))
 incremental_test <- read.csv(paste0(root, 'DS_sentsOutput_4prompts_incremental_d2.csv'))
 ideation_df <- read.csv(paste0(root, 'ideation_df_TEMPd2.csv'))
 closed_items <- paste0('q', c(1:15, 17:20), 'p')
+
+# Validate membership without changing the split or missing-data handling.
+training <- read.csv(file.path(root, "cdftlm_train_pur_d2UPDATED.csv"))
+cohort <- read.csv(file.path(root, "cdft_trans4mini_essay_n_sents_d2.csv"))
+for (df in list(training, closed_items_test, incremental_test, ideation_df, cohort))
+  stopifnot(!anyNA(df$ID), !anyDuplicated(df$ID))
+stopifnot(nrow(training) == 461L, nrow(closed_items_test) == 231L,
+  length(intersect(training$ID, closed_items_test$ID)) == 0L)
+# Use the unchanged exclusion rule from the February 2025 preparation script.
+prep <- parse(file.path(.aes_script_dir, "validate_real_closed.R"))
+exclusion_expr <- Filter(function(e) is.call(e) && is.symbol(e[[1]]) && as.character(e[[1]]) %in% c("=", "<-") &&
+  identical(e[[2]], as.name("drop_ids")), as.list(prep))
+stopifnot(length(exclusion_expr) == 1L)
+exclusion_env <- new.env(); eval(exclusion_expr[[1]], exclusion_env)
+cohort <- cohort[!cohort$ID %in% exclusion_env$drop_ids, ]
+set.seed(0)
+expected_train <- sample(cohort$ID, round(2 * nrow(cohort) / 3), replace = FALSE)
+stopifnot(setequal(training$ID, expected_train),
+  setequal(closed_items_test$ID, setdiff(cohort$ID, expected_train)))
+.Random.seed <- rng_initial
+training_joined <- merge(training, incremental_test, by = "ID")
+for (fit in list(fitc, fit_bciai, fit_top5)) {
+  model_data <- fit@Data$data
+  stopifnot(nrow(model_data) == nrow(training),
+    all(colnames(model_data) %in% names(training_joined)))
+  # merge() sorts IDs; also accept original training order for saved model rows.
+  candidates <- list(training_joined, training_joined[match(training$ID, training_joined$ID), ])
+  matches <- vapply(candidates, function(df) isTRUE(all.equal(as.matrix(model_data),
+    as.matrix(df[, colnames(model_data), drop = FALSE]), check.attributes = FALSE)), logical(1))
+  stopifnot(any(matches))
+}
+stopifnot(all(closed_items_test$ID %in% incremental_test$ID), all(closed_items_test$ID %in% ideation_df$ID))
+cat("Split membership, zero overlap, and saved-model training checks passed.\n")
 
 # Merge and prepare data
 data_all <- merge(closed_items_test, incremental_test, by = "ID")
@@ -274,10 +346,19 @@ fitc_ests_out <- fscores(fitc, response.pattern = data_all[, closed_items])
 colnames(fitc_ests_out) <- c("fitcF1", "fitcSE_F1")
 data_all <- cbind(data_all, fitc_ests_out)
 
+# Record aggregate missingness without exposing IDs or text.
+score_cols <- setdiff(names(incremental_test), "ID")
+write.csv(data.frame(training_n = nrow(training), test_n = nrow(data_all),
+  score_missing_cells = sum(is.na(data_all[, score_cols])),
+  outcome_missing = sum(is.na(data_all$suicide_ideation))), private_output("sample_missingness.csv"), row.names = FALSE)
+rng_before_cat <- .Random.seed
+cat("Running three saved-model CAT evaluations. Private output directory:", output_dir, "\n")
 # Run simulations
+
 closed_objs_r <- load_n_cat_sim(fit_object = fitc, closed_only = TRUE)
 bciai_objs_r <- load_n_cat_sim(fit_object = fit_bciai)
 top5_objs_r <- load_n_cat_sim(fit_object = fit_top5)
+rng_after_cat <- .Random.seed
 
 # # 4. Plot Simulation Output ----
 
@@ -293,7 +374,9 @@ color_map <- c(
   "Baseline"    = "black"
 )
 
+pdf(private_output("real_CAT_panels.pdf"), width = 12, height = 14)
 plot_simulation_results(obj_list, color_mapping = color_map)
+invisible(dev.off())
 
 # # 5. Perform and Save ANOVA Results ----
 print("--- Performing ANOVA and Post-Hoc Tests ---")
@@ -304,7 +387,7 @@ posthoc_results_precision <- perform_anova_analysis(obj_list, 3, "TSE", color_ma
 # --- View and Save ANOVA Results ---
 cat("\n\n--- ANOVA FINAL RESULTS: ESTIMATION PRECISION ---\n")
 print(posthoc_results_precision)
-write.csv(as.data.frame(posthoc_results_precision), "output/real_posthoc_precision_results.csv", row.names = FALSE)
+write.csv(as.data.frame(posthoc_results_precision), private_output("real_posthoc_precision_results.csv"), row.names = FALSE)
 
 # # 6. Calculate Information Equivalence ----
 print("--- Calculating Information Equivalence ---")
@@ -333,7 +416,7 @@ summary_table <- bind_rows(results_list) %>% arrange(desc(AvgEquivalence))
 
 cat("\n--- Information Equivalence Summary Table ---\n")
 print(summary_table)
-write.csv(summary_table, "output/real_infoEquivSummary.csv", row.names = FALSE)
+write.csv(summary_table, private_output("real_infoEquivSummary.csv"), row.names = FALSE)
 
 # NEW: print BOTH model values explicitly (All Texts and Top 5 Texts) for manuscript copy/paste
 equiv_all_texts <- summary_table$AvgEquivalence[summary_table$Model == "All Texts"]
@@ -345,7 +428,7 @@ cat(sprintf("Top 5 Texts: %.1f average closed items\n", equiv_top5_texts))
 
 # # 7. Data summary tables ----
 
-dir.create("output", showWarnings = FALSE, recursive = TRUE)
+
 
 # ---- Utility: return mean by position (k) for a person-by-position matrix/data.frame
 mean_by_pos <- function(mat) {
@@ -481,14 +564,14 @@ se_delta_2dp <- round_numeric_cols(se_delta, digits = 2, exclude = c("k"))
 r2_delta_2dp <- round_numeric_cols(r2_delta, digits = 2, exclude = c("k"))
 
 # Save deltas by position (2DP)
-readr::write_csv(se_delta_2dp, "output/real_SE_pctReduction_vsBaseline_by_position_2dp.csv")
-readr::write_csv(r2_delta_2dp, "output/real_dR2_vsBaseline_by_position_2dp.csv")
+readr::write_csv(se_delta_2dp, private_output("real_SE_pctReduction_vsBaseline_by_position_2dp.csv"))
+readr::write_csv(r2_delta_2dp, private_output("real_dR2_vsBaseline_by_position_2dp.csv"))
 
 # Headline summaries: all positions and early positions (2DP)
 headline <- headline_summaries(se_delta, r2_delta, early_ks = 1:10, all_ks = 1:19) %>%  # <-- CHANGED: 1:10
   dplyr::mutate(Value = round(Value, 2))
 
-readr::write_csv(headline, "output/real_headline_SEpct_and_dR2_2dp.csv")
+readr::write_csv(headline, private_output("real_headline_SEpct_and_dR2_2dp.csv"))
 
 # Threshold attainment as PROPORTION by position + wide table (2DP)
 thresh_prop_tbl <- threshold_prop_by_position(obj_list, thresholds = c(0.40, 0.35, 0.30))
@@ -504,4 +587,20 @@ thresh_prop_wide <- thresh_prop_tbl %>%
   dplyr::relocate(dplyr::any_of(c("Baseline", "Top 5 Texts", "All Texts")), .after = k) %>%
   round_numeric_cols(digits = 2, exclude = c("k", "Threshold"))
 
-readr::write_csv(thresh_prop_wide, "output/real_threshold_prop_by_position_WIDE_2dp.csv")
+readr::write_csv(thresh_prop_wide, private_output("real_threshold_prop_by_position_WIDE_2dp.csv"))
+# Private restartable outputs and full-precision aggregate summaries.
+saveRDS(list(results = obj_list, respondent_ids = data_all$ID), private_output("private_CAT_results.rds"))
+write.csv(headline_summaries(se_delta, r2_delta), private_output("headline_full_precision.csv"), row.names = FALSE)
+write.csv(thresh_prop_tbl, private_output("threshold_full_precision.csv"), row.names = FALSE)
+write.csv(r2_delta, private_output("validity_full_precision.csv"), row.names = FALSE)
+write.csv(se_delta, private_output("precision_full_precision.csv"), row.names = FALSE)
+effective <- bind_rows(lapply(names(obj_list), function(mn) {
+  x <- obj_list[[mn]]$data
+  data.frame(Model = obj_list[[mn]]$label, k = 0:19,
+    SE_n = colSums(!is.na(x[[3]])),
+    validity_n = colSums(!is.na(x[[2]]) & !is.na(data_all$suicide_ideation)))
+}))
+write.csv(effective, private_output("effective_sample_sizes.csv"), row.names = FALSE)
+writeLines(c(paste("RNG state unchanged by CAT:", identical(rng_before_cat, rng_after_cat)),
+  paste("RNG state unchanged by summaries:", identical(rng_after_cat, .Random.seed))), private_output("rng_check.txt"))
+cat("Corrected evaluation completed.\n")

@@ -1,3 +1,22 @@
+# Resolve paths relative to this script, independently of the working directory.
+.aes_script_dir <- local({
+  source_files <- lapply(sys.frames(), function(frame) frame$ofile)
+  source_files <- Filter(function(path) is.character(path) && length(path) == 1L, source_files)
+  if (length(source_files)) {
+    script_path <- tail(source_files, 1L)[[1L]]
+  } else {
+    script_args <- grep("^--file=", commandArgs(trailingOnly = FALSE), value = TRUE)
+    if (length(script_args)) {
+      script_path <- sub("^--file=", "", script_args[[1L]])
+    } else if (requireNamespace("rstudioapi", quietly = TRUE) && rstudioapi::isAvailable()) {
+      script_path <- rstudioapi::getActiveDocumentContext()$path
+    } else {
+      stop("Run this script with source(), Rscript, or from its saved RStudio document.")
+    }
+  }
+  if (!nzchar(script_path)) stop("Save the script before resolving private workbook paths.")
+  dirname(normalizePath(script_path, mustWork = TRUE))
+})
 library(mirt)
 library(mokken)
 library(dplyr)
@@ -123,8 +142,8 @@ fit_iter_rem = function(ir=data_all, dropped_rows=dropped_rows_df,
 
 # # use fun.s
 
-#resps = read.csv('/Users/jw/Desktop/dt/jbs_work/Psychometrician_position/ivan proj/cdft_trans4mini_d2.csv')  # old file path
-resps = read.csv('/Users/jw/Desktop/dt/jbs_work/Psychometrician_position/ivan proj/cdft_trans4mini_essay_n_sents_d2.csv')
+#resps = read.csv(file.path(dirname(.aes_script_dir), "cdft_trans4mini_d2.csv"))  # old file path
+resps = read.csv(file.path(dirname(.aes_script_dir), "cdft_trans4mini_essay_n_sents_d2.csv"))
 
 drop_ids = c(20651, 10383)  # both always gave 0 (before any transformation)
 resps = resps[!resps$ID %in% drop_ids, ]
@@ -148,11 +167,11 @@ fit_iter_rem_out$dropped_rows  # only q16p removed
 cdftlm_train$q16p <- NULL
 
 # store params made from train set
-write.csv(fit_iter_rem_out$item_coef$items, '/Users/jw/Desktop/dt/jbs_work/Psychometrician_position/ivan proj/cdftlm_params_d2UPDATED.csv')
+write.csv(fit_iter_rem_out$item_coef$items, file.path(dirname(.aes_script_dir), "cdftlm_params_d2UPDATED.csv"))
 # store info on removed item(s)
-write.csv(fit_iter_rem_out$dropped_rows, '/Users/jw/Desktop/dt/jbs_work/Psychometrician_position/ivan proj/cdftlm_dropped_rows_d2UPDATED.csv', row.names = F)
+write.csv(fit_iter_rem_out$dropped_rows, file.path(dirname(.aes_script_dir), "cdftlm_dropped_rows_d2UPDATED.csv"), row.names = F)
 # store purified train set test
-write.csv(cdftlm_train, '/Users/jw/Desktop/dt/jbs_work/Psychometrician_position/ivan proj/cdftlm_train_pur_d2UPDATED.csv', row.names = F)
+write.csv(cdftlm_train, file.path(dirname(.aes_script_dir), "cdftlm_train_pur_d2UPDATED.csv"), row.names = F)
 # store test set
-write.csv(cdftlm_test, '/Users/jw/Desktop/dt/jbs_work/Psychometrician_position/ivan proj/cdftlm_test_d2UPDATED.csv', row.names = F)
+write.csv(cdftlm_test, file.path(dirname(.aes_script_dir), "cdftlm_test_d2UPDATED.csv"), row.names = F)
 

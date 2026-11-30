@@ -1,3 +1,27 @@
+# Resolve paths relative to this script, independently of the working directory.
+.aes_script_dir <- local({
+  source_files <- lapply(sys.frames(), function(frame) frame$ofile)
+  source_files <- Filter(function(path) is.character(path) && length(path) == 1L, source_files)
+  if (length(source_files)) {
+    script_path <- tail(source_files, 1L)[[1L]]
+  } else {
+    script_args <- grep("^--file=", commandArgs(trailingOnly = FALSE), value = TRUE)
+    if (length(script_args)) {
+      script_path <- sub("^--file=", "", script_args[[1L]])
+    } else if (requireNamespace("rstudioapi", quietly = TRUE) && rstudioapi::isAvailable()) {
+      script_path <- rstudioapi::getActiveDocumentContext()$path
+    } else {
+      stop("Run this script with source(), Rscript, or from its saved RStudio document.")
+    }
+  }
+  if (!nzchar(script_path)) stop("Save the script before resolving private workbook paths.")
+  dirname(normalizePath(script_path, mustWork = TRUE))
+})
+aes_private_workbook <- function(filename) {
+  private_dir <- if (basename(.aes_script_dir) == "git_repo") dirname(.aes_script_dir) else .aes_script_dir
+  normalizePath(file.path(private_dir, filename), mustWork = TRUE)
+}
+
 # translate_real_essays_d2.R
 
 library(readxl)
@@ -210,11 +234,11 @@ categorise_slider_vals <- function(x) {
 
 # load data
 
-api_key = suppressWarnings(read.csv('/Users/jw/Desktop/dt/jbs_work/Psychometrician_position/ivan proj/api_key/openai_key2.csv', header = F))
+api_key = suppressWarnings(read.csv(file.path(dirname(.aes_script_dir), "api_key/openai_key2.csv"), header = F))
 api_key = as.character(api_key)
 
-cdf = read_xlsx('/Users/jw/Downloads/data_Joe_30052024.xlsx')  # closed items and longer essay
-sc_data = read_xlsx('/Users/jw/Downloads/data_Joe_13112024.xlsx')  # shorter sentence completion tasks only
+cdf = read_xlsx(aes_private_workbook("data_Joe_30052024.xlsx"))  # closed items and longer essay
+sc_data = read_xlsx(aes_private_workbook("data_Joe_13112024.xlsx"))  # shorter sentence completion tasks only
 
 # cleaning of sc_data
 sct = translate_colnames(sc_data[, c(17:28)])  # translating column names of sentence completion tasks
@@ -236,8 +260,8 @@ names(translated_sc_id)[1] = "ID"
 names(fss_df) = c('qual_source', 'translation')
 new_row = data.frame(qual_source = "E", translation = "The saddest experience I have had")
 fss_df = rbind(new_row, fss_df)
-#write.csv(translated_sc_id, '/Users/jw/Desktop/dt/jbs_work/Psychometrician_position/ivan proj/translated_sc_d2.csv', row.names = F)  # saved 01122024
-#write.csv(fss_df, '/Users/jw/Desktop/dt/jbs_work/Psychometrician_position/ivan proj/translated_sc_names_d2.csv', row.names = F)  # saved 01122024
+#write.csv(translated_sc_id, file.path(dirname(.aes_script_dir), "translated_sc_d2.csv"), row.names = F)  # saved 01122024
+#write.csv(fss_df, file.path(dirname(.aes_script_dir), "translated_sc_names_d2.csv"), row.names = F)  # saved 01122024
 
 translated_sc_id_clean = clean_columns(translated_sc_id)
 
@@ -271,5 +295,5 @@ keep_cols = c("ID", "gender", "age", "trans_text", "ttnchar", "q1p", "q2p", "q3p
 cdftlkc = cdftl[keep_cols]
 all_data = merge(cdftlkc, translated_sc_id_clean, by='ID')
 
-#write.csv(all_data, '/Users/jw/Desktop/dt/jbs_work/Psychometrician_position/ivan proj/cdft_trans4mini_essay_n_sents_d2.csv', row.names = F)
+#write.csv(all_data, file.path(dirname(.aes_script_dir), "cdft_trans4mini_essay_n_sents_d2.csv"), row.names = F)
 

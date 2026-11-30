@@ -1,4 +1,5 @@
 import os
+from pathlib import Path
 import time
 import pandas as pd
 from openai import OpenAI
@@ -6,9 +7,11 @@ from openai import OpenAI
 print(os.getcwd())
 
 # --- CONFIGURATION ---
-INPUT_CSV_PATH = '/Users/jw/Desktop/dt/jbs_work/Psychometrician_position/ivan proj/cdft_trans4mini_essay_n_sents_d2.csv'
-PROMPT_DIR = 'prompts/scoring_prompts/'
-OUTPUT_CSV_PATH = '/Users/jw/Desktop/dt/jbs_work/Psychometrician_position/ivan proj/DS_sentsOutput_4prompts_incremental_d2.csv'
+SCRIPT_DIR = Path(__file__).resolve().parent
+PRIVATE_DIR = SCRIPT_DIR.parent
+INPUT_CSV_PATH = PRIVATE_DIR / 'cdft_trans4mini_essay_n_sents_d2.csv'
+PROMPT_DIR = SCRIPT_DIR / 'prompts' / 'scoring_prompts'
+OUTPUT_CSV_PATH = PRIVATE_DIR / 'DS_sentsOutput_4prompts_incremental_d2.csv'
 MODEL_NAME = "deepseek-chat"
 SAVE_INTERVAL = 2  # Save after every 2 rows
 
