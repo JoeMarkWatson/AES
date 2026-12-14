@@ -1,0 +1,26 @@
+{
+  "model": "typesafe/jev-1.14",
+  "mode": "direct",
+  "prompt_version": "historical_d2_direct_v2",
+  "run_id": "pilot_001",
+  "input_bundle": "../../mandarin_preparation/mandarin_bundle.json",
+  "output_root": "../../openrouter_runs",
+  "approved_for_private_data": false,
+  "approval_reference": "",
+  "provider": {
+    "only": [
+      "typesafe/zdr"
+    ],
+    "allow_fallbacks": false,
+    "require_parameters": true,
+    "data_collection": "deny",
+    "zdr": true
+  },
+  "parameters": {
+  },
+  "translation_max_tokens": 4096,
+  "structured_scores": true,
+  "timeout": 120,
+  "attempts": 3,
+  "api": "decisions"
+}

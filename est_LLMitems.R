@@ -25,9 +25,35 @@ library(mirt)
 library(dplyr)
 library(plyr)
 
+fit_cycles <- suppressWarnings(as.numeric(Sys.getenv("AES_IRT_MAX_ITER", "10000")))
+fit_tol <- suppressWarnings(as.numeric(Sys.getenv("AES_IRT_EM_TOL", "1e-6")))
+if (!is.finite(fit_cycles) || fit_cycles < 1 || fit_cycles > .Machine$integer.max ||
+    fit_cycles != floor(fit_cycles) || !is.finite(fit_tol) || fit_tol <= 0) {
+  stop("Set AES_IRT_MAX_ITER to a positive integer and AES_IRT_EM_TOL to a positive finite number.")
+}
+fit_cycles <- as.integer(fit_cycles)
+fit_diagnostics <- list()
+fit_ids <- function(data, itemtype, pars, label, stage, verbose = TRUE) {
+  warnings <- character()
+  fit <- withCallingHandlers(
+    mirt(data, model = 1, itemtype = itemtype, pars = pars, verbose = verbose,
+         TOL = fit_tol, technical = list(NCYCLES = fit_cycles)),
+    warning = function(w) {
+      warnings <<- c(warnings, gsub("[[:space:]]+", " ", conditionMessage(w)))
+      invokeRestart("muffleWarning")
+    })
+  cycles <- fit@OptimInfo$iter
+  fit_diagnostics[[label]] <<- data.frame(
+    stage = stage, fit = label, cycles = cycles, reached_limit = cycles >= fit_cycles,
+    converged = extract.mirt(fit, "converged"), logLik = as.numeric(logLik(fit)),
+    warning = paste(warnings, collapse = " | "))
+  if (length(warnings)) message(label, ": ", paste(warnings, collapse = " | "))
+  fit
+}
+
 # This helper function creates the parameter structure for new graded items.
 make_new_rows <- function(item_name, n_unique) {
-  data.frame(
+  rows <- data.frame(
     group = "all",
     item = rep(item_name, n_unique),
     class = "graded",
@@ -41,6 +67,9 @@ make_new_rows <- function(item_name, n_unique) {
     prior_1 = NaN,
     prior_2 = NaN
   )
+  # Recent mirt versions include these fields even for unconstrained parameters.
+  for (field in intersect(c("const", "nconst"), names(fitc_params))) rows[[field]] <- "none"
+  rows[names(fitc_params)]
 }
 
 # REVISED FUNCTION: Now only returns the performance of ALL candidate items.
@@ -69,11 +98,9 @@ find_all_candidate_performance <- function(df, fitc, fitc_params, item_prefixes,
         )
         all_params$parnum <- 1:nrow(all_params)
         
-        fit <- mirt(df[c(closed_items, item_name)], 
-                    model = 1,
-                    technical = list(NCYCLES = 3000, warn = FALSE), 
-                    pars = all_params,
-                    verbose = FALSE)
+        fit <- fit_ids(df[c(closed_items, item_name)],
+                       c(rep("2PL", length(closed_items)), "graded"),
+                       all_params, item_name, "Candidate", verbose = FALSE)
         
         coefs <- coef(fit, IRTpar = TRUE, simplify = TRUE)
         item_params <- data.frame(coefs$items)
@@ -84,6 +111,7 @@ find_all_candidate_performance <- function(df, fitc, fitc_params, item_prefixes,
         key_item_param$tinfo_gain <- tinfo_gain
         key_item_param$item <- row.names(key_item_param)
         key_item_param$n_value <- n_value
+        key_item_param$converged <- extract.mirt(fit, "converged")
         
         all_versions_list[[item_name]] <- key_item_param
       }
@@ -96,7 +124,7 @@ find_all_candidate_performance <- function(df, fitc, fitc_params, item_prefixes,
       b3 = if (!"b3" %in% names(.)) NA else b3,
       b4 = if (!"b4" %in% names(.)) NA else b4
     ) %>%
-    select(any_of(c('a', 'b', 'g', 'u', 'b1', 'b2', 'b3', 'b4', 'n_value', 'tinfo_gain', 'item')))
+    select(any_of(c('a', 'b', 'g', 'u', 'b1', 'b2', 'b3', 'b4', 'n_value', 'tinfo_gain', 'item', 'converged')))
   
   # Return the single, comprehensive dataframe
   return(all_versions_df)
@@ -106,10 +134,19 @@ find_all_candidate_performance <- function(df, fitc, fitc_params, item_prefixes,
 # # 2. Setup and Data Loading ----
 
 root <- paste0(dirname(.aes_script_dir), "/")
+source(file.path(.aes_script_dir, "analysis_condition.R"))
+synthetic <- nzchar(Sys.getenv("AES_SYNTH_OUTPUT_DIR"))
+if (synthetic) {
+  source(file.path(.aes_script_dir, "analysis_condition_synth.R"))
+  condition <- aes_synthetic_condition(.aes_script_dir, fitting = TRUE)
+} else {
+  condition <- aes_condition(.aes_script_dir, fitting = TRUE)
+}
+pdf(file.path(condition$model_dir, "model_diagnostics.pdf"))
 
 # Load the closed items and the new incremental scores CSV
-closed_items_df <- read.csv(paste0(root, 'cdftlm_train_pur_d2UPDATED.csv'))
-incremental_df <- read.csv(paste0(root, 'DS_sentsOutput_4prompts_incremental_d2.csv'))
+closed_items_df <- if (synthetic) condition$training else read.csv(paste0(root, 'cdftlm_train_pur_d2UPDATED.csv'))
+incremental_df <- condition$scores
 
 # Define item names
 closed_items <- paste0('q', c(1:15, 17:20), 'p')
@@ -125,9 +162,17 @@ all_train <- merge(closed_items_df, incremental_df, by = "ID")
 
 # # 3. Run Base Model and Calculate Performance for All Candidates ----
 
-# Run mirt on closed items only to get fixed parameters
-fitc <- mirt(closed_items_df[closed_items], model = 1, technical = list(NCYCLES = 3000))
+# Reuse the historical closed-item anchor fit and verify its training inputs.
+anchor_file <- if (synthetic) condition$anchor_file else "fit_closed_d2_real.RData"
+anchor_path <- if (synthetic) condition$anchor_path else file.path(.aes_script_dir, "output", anchor_file)
+load(anchor_path)
+stopifnot(identical(colnames(fitc@Data$data), closed_items),
+          isTRUE(all.equal(as.matrix(fitc@Data$data), as.matrix(closed_items_df[closed_items]),
+                           check.attributes = FALSE)),
+          isTRUE(extract.mirt(fitc, "converged")))
+save(fitc, file = file.path(condition$model_dir, anchor_file))
 fitc_params <- mod2values(fitc)
+attr(fitc_params, "itemtype") <- NULL # The saved fit's 19-item metadata does not describe augmented fits.
 fitc_params$est <- FALSE # Fix these parameters
 
 # Call the simplified function to get performance of ALL candidates
@@ -144,7 +189,7 @@ print(all_candidate_items_performance %>% arrange(gsub(".$", "", item)))
 
 # Optional: Save this comprehensive file for later analysis
 write.csv(all_candidate_items_performance, 
-          file.path(.aes_script_dir, "output/all_candidate_items_performance.csv"),
+          file.path(condition$model_dir, "all_candidate_items_performance.csv"),
           row.names = FALSE)
 
 
@@ -173,16 +218,9 @@ print("Best performing version selected for each base item (after applying rules
 print(all_best_versions)
 
 
-# # 5. Filter for Best Combination of All Items (bciai) ----
+# # 5. Use each eligible task's most informative version for All Texts ----
 
-# This part of the script continues using the newly derived `all_best_versions` df
-items_to_keep_bciai <- all_best_versions %>%
-  # Drop rows where the number of responses is less than 1/4 of the total
-  filter(n_value >= (nrow(closed_items_df) / 4)) # %>%
-  # Remove rows where discrimination is below a threshold
-  # filter(a >= 0.3) # %>%
-  # Keep only those that provide a meaningful information gain
-  # filter(tinfo_gain > 15)
+items_to_keep_bciai <- all_best_versions
 
 print("Final set of items selected for the 'Best All Items' model:")
 print(items_to_keep_bciai)
@@ -210,10 +248,9 @@ all_final_params_bciai <- rbind(
 all_final_params_bciai$parnum <- 1:nrow(all_final_params_bciai)
 
 # Fit the final "Best All Items" model
-fit_bciai <- mirt(final_df_bciai, 
-                  model = 1,
-                  technical = list(NCYCLES = 3000), 
-                  pars = all_final_params_bciai)
+fit_bciai <- fit_ids(final_df_bciai,
+                     c(rep("2PL", length(closed_items)), rep("graded", length(final_item_names_bciai))),
+                     all_final_params_bciai, "All Texts", "Final")
 
 # --- Model Checking and Saving ---
 
@@ -225,20 +262,20 @@ fitc_tinfo <- sum(testinfo(fitc, theta_range))
 bciai_tinfo_gain <- sum(testinfo(fit_bciai, theta_range)) - fitc_tinfo
 print(paste("Total Test Information Gain for fit_bciai:", round(bciai_tinfo_gain, 2)))
 
-plot(fit_bciai, type = 'info', main = 'Test Information for Best All Items Model (bciai)')
-lines(theta_range, testinfo(fitc, theta_range), col = 'red')
+diagnostic_theta <- seq(-4, 4, 0.1)
+plot(diagnostic_theta, testinfo(fit_bciai, diagnostic_theta), type = "l",
+     xlab = "Theta", ylab = "Test information", main = "Test Information for All Texts")
+lines(diagnostic_theta, testinfo(fitc, diagnostic_theta), col = 'red')
 legend("topright", legend = c("fit_bciai", "Closed Items Only"), col = c("black", "red"), lty = 1)
 
-save(fit_bciai, file = file.path(.aes_script_dir, "output/fit_bciai_incremental.RData"))
+save(fit_bciai, file = file.path(condition$model_dir, "fit_bciai_incremental.RData"))
 print("Successfully created, checked, and saved fit_bciai_incremental.RData")
 
 
 # # 7. Build and Save an Alternative "Top 5" Efficiency Model ----
 
 # Filter for the top 5 most informative items from the pool of qualified best versions
-items_to_keep_top5 <- all_best_versions %>%
-  filter(n_value >= (nrow(closed_items_df) / 4)) %>%
-  #filter(a >= 0.3) %>%
+items_to_keep_top5 <- items_to_keep_bciai %>%
   arrange(desc(tinfo_gain)) %>%
   slice_head(n = 5)
 
@@ -268,10 +305,9 @@ if (nrow(items_to_keep_top5) > 0) {
   all_final_params_top5$parnum <- 1:nrow(all_final_params_top5)
   
   # Fit the "Top 5" model
-  fit_top5 <- mirt(final_df_top5, 
-                   model = 1,
-                   technical = list(NCYCLES = 3000), 
-                   pars = all_final_params_top5)
+  fit_top5 <- fit_ids(final_df_top5,
+                      c(rep("2PL", length(closed_items)), rep("graded", length(final_item_names_top5))),
+                      all_final_params_top5, "Top 5 Texts", "Final")
   
   # --- Model Checking and Saving ---
   print("Model Coefficients for fit_top5:")
@@ -280,11 +316,12 @@ if (nrow(items_to_keep_top5) > 0) {
   top5_tinfo_gain <- sum(testinfo(fit_top5, theta_range)) - fitc_tinfo
   print(paste("Total Test Information Gain for fit_top5:", round(top5_tinfo_gain, 2)))
   
-  plot(fit_top5, type = 'info', main = 'Test Information for Top 5 Model')
-  lines(theta_range, testinfo(fitc, theta_range), col = 'red')
+  plot(diagnostic_theta, testinfo(fit_top5, diagnostic_theta), type = "l",
+       xlab = "Theta", ylab = "Test information", main = "Test Information for Top 5")
+  lines(diagnostic_theta, testinfo(fitc, diagnostic_theta), col = 'red')
   legend("topright", legend = c("fit_top5", "Closed Items Only"), col = c("black", "red"), lty = 1)
   
-  save(fit_top5, file = file.path(.aes_script_dir, "output/fit_top5_incremental.RData"))
+  save(fit_top5, file = file.path(condition$model_dir, "fit_top5_incremental.RData"))
   print("Successfully created, checked, and saved fit_top5_incremental.RData")
   
 }
@@ -311,3 +348,23 @@ check_local_dependence <- function(fit_object, model_name) {
 
 check_local_dependence(fit_bciai, "Best All Items (bciai)")
 check_local_dependence(fit_top5, "Top 5 Items")
+
+source(file.path(.aes_script_dir, "information_equivalence.R"))
+equivalence_file <- if (synthetic) "synth_infoEquivSummary.csv" else "real_infoEquivSummary.csv"
+write.csv(aes_training_equivalence(fitc, fit_bciai, fit_top5, closed_items),
+          file.path(condition$model_dir, equivalence_file), row.names = FALSE)
+write.csv(data.frame(model = c("Baseline", "All Texts", "Top 5 Texts"),
+                     converged = vapply(list(fitc, fit_bciai, fit_top5),
+                                        extract.mirt, logical(1), what = "converged")),
+          file.path(condition$model_dir, "fit_convergence.csv"), row.names = FALSE)
+writeLines(digest::digest(file = anchor_path, algo = "sha256"),
+           file.path(condition$model_dir, "historical_anchor_sha256.txt"))
+write.csv(do.call(rbind, fit_diagnostics),
+          file.path(condition$model_dir, "optimization_diagnostics.csv"), row.names = FALSE)
+write.csv(data.frame(max_iterations = fit_cycles, em_tolerance = fit_tol,
+                     mirt_version = as.character(packageVersion("mirt")),
+                     fitting_script_sha256 = digest::digest(
+                       file = file.path(.aes_script_dir, "est_LLMitems.R"), algo = "sha256")),
+          file.path(condition$model_dir, "numerical_settings.csv"), row.names = FALSE)
+aes_finish_fit(condition)
+invisible(dev.off())

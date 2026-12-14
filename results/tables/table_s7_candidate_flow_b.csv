@@ -1,0 +1,7 @@
+dataset,model,eligible,lower_gain_same_task,task_winners,response_count_exclusions,all_texts,below_top5,top5
+Human,Jev,22,10,12,0,12,7,5
+Human,DeepSeek,18,10,8,0,8,3,5
+Human,Qwen,13,7,6,0,6,1,5
+Synthetic,Jev,21,9,12,0,12,7,5
+Synthetic,DeepSeek,14,5,9,0,9,4,5
+Synthetic,Qwen,16,8,8,0,8,3,5

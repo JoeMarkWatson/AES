@@ -1,0 +1,7 @@
+key,condition,paired_scores,exact_agreement,within_one_agreement,mean_absolute_difference,original_missing,repeat_missing,both_missing,newly_missing,recovered_from_original_missing,Pipeline
+12_DeepSeek_Mandarin,DeepSeek Mandarin,35984,0.97785126722988,0.99635949310804806,0.02578923966207203,0,0,0,0,0,DeepSeek direct
+13_DeepSeek_English_DeepSeek,DeepSeek → English → DeepSeek,35980,0.9637298499166204,0.9944413563090606,0.04182879377431906,4,4,4,0,0,DeepSeek English / DeepSeek
+14_Qwen_Mandarin,Qwen Mandarin,35984,0.98015784793241445,0.989773232547799,0.03015228990662516,0,0,0,0,0,Qwen direct
+15_Qwen_English_Qwen,Qwen → English → Qwen,35980,0.9461645358532518,0.9758476931628682,0.07854363535297387,4,4,4,0,0,Qwen English / Qwen
+16_Jev_Mandarin,Jev Mandarin,35984,0.9740440195642508,0.993135838150289,0.0328479324144064,0,0,0,0,0,Jev direct
+17_Qwen_English_Jev,Qwen → English → Jev,35980,0.9207893274041132,0.9821845469705393,0.09747081712062255,4,4,4,0,0,Qwen English / Jev

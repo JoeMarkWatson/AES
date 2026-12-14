@@ -4,7 +4,6 @@ import time
 import pandas as pd
 from openai import OpenAI
 
-print(os.getcwd())
 
 # --- CONFIGURATION ---
 SCRIPT_DIR = Path(__file__).resolve().parent
@@ -42,10 +41,10 @@ def get_llm_score(client, prompt_template, prompt_data):
         content = response.choices[0].message.content.strip()
         return int(content)
     except ValueError:
-        print(f"  - WARNING: Could not convert LLM response ('{content}') to int. Storing None.")
+        print("  - WARNING: Non-integer score. Storing None.")
         return None
     except Exception as e:
-        print(f"  - ERROR: API call failed: {e}. Storing None.")
+        print(f"  - ERROR: API call failed: {type(e).__name__}. Storing None.")
         time.sleep(1)
         return None
 
@@ -98,6 +97,7 @@ def process_row(row, gpt_query, prompt_templates, client):
 # --- MAIN EXECUTION BLOCK ---
 
 def main():
+    os.umask(0o077)
     """Main function to run the data scoring pipeline."""
     # Set up DeepSeek client
     try:
@@ -151,7 +151,7 @@ def main():
 
     # Main Processing Loop
     for index, row in unprocessed_data.iterrows():
-        print(f"\nProcessing ID: {row['ID']} ({len(results_list) + 1}/{len(real_data)})")
+        print(f"\nProcessing row {len(results_list) + 1}/{len(real_data)}")
 
         row_scores = process_row(row, gpt_query, prompt_templates, client)
         results_list.append(row_scores)

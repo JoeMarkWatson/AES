@@ -1,0 +1,35 @@
+{
+  "model": "deepseek/deepseek-v4.1-flash-1017",
+  "mode": "translate_then_score",
+  "prompt_version": "historical_d2_english_v1",
+  "provider": {
+    "only": [
+      "deepinfra/fp8"
+    ],
+    "allow_fallbacks": false,
+    "require_parameters": true,
+    "data_collection": "deny",
+    "zdr": true
+  },
+  "parameters": {
+    "temperature": 0,
+    "max_tokens": 128,
+    "reasoning": {
+      "enabled": false
+    }
+  },
+  "translation_max_tokens": 4096,
+  "structured_scores": true,
+  "timeout": 120,
+  "attempts": 5,
+  "api": "chat",
+  "concurrency": 4,
+  "budget_usd": 5,
+  "request_reserve_usd": 0.05,
+  "min_request_interval": 0.05,
+  "run_id": "example_condition",
+  "input_bundle": "../restricted-inputs/mandarin_bundle.json",
+  "output_root": "../restricted-runs",
+  "approved_for_private_data": false,
+  "approval_reference": ""
+}

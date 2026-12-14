@@ -2,6 +2,8 @@
 
 import os
 import time
+from pathlib import Path
+import argparse
 import pandas as pd
 import numpy as np
 from openai import OpenAI
@@ -13,7 +15,7 @@ QUAL_DATA_PATH = "output/synth_qual_resps_d2.csv"
 TRAIN_RESP_PATH = 'output/synth_resps_train_d2UPDATED.csv'
 TEST_RESP_PATH = 'output/synth_resps_test_d2UPDATED.csv'
 
-OUTPUT_CHUNK_DIR = '/Users/jw/Desktop/dt/jbs_work/Psychometric_position/ivan proj/synth_results_chunks/'
+OUTPUT_CHUNK_DIR = None
 PROMPT_DIR = './prompts/scoring_prompts/'
 MODEL_NAME = "deepseek-chat"
 
@@ -45,11 +47,11 @@ def get_llm_score(client, prompt_template, prompt_data):
         return int(content)
     except ValueError:
         response_text = content if 'content' in locals() else 'N/A'
-        print(f"  - WARNING: Could not convert LLM response ('{response_text}') to int. Storing None.", flush=True)
+        print("  - WARNING: Non-integer score. Storing None.", flush=True)
         return None
     except Exception as e:
         # This will now print the actual error message from the API.
-        print(f"  - ERROR: API call failed: {e}. Storing None.", flush=True)
+        print(f"  - ERROR: API call failed: {type(e).__name__}. Storing None.", flush=True)
         time.sleep(1)
         return None
 
@@ -67,7 +69,18 @@ def load_prompts(prompt_dir, filenames):
 # --- MAIN EXECUTION BLOCK ---
 
 def main():
-    """Main function to run the data scoring pipeline in chunks."""
+    """Run the historical scorer with explicitly supplied private paths."""
+    global QUAL_DATA_PATH, TRAIN_RESP_PATH, TEST_RESP_PATH, OUTPUT_CHUNK_DIR
+    parser = argparse.ArgumentParser(description=main.__doc__)
+    parser.add_argument("archived_text", type=Path)
+    parser.add_argument("train", type=Path)
+    parser.add_argument("test", type=Path)
+    parser.add_argument("chunks", type=Path)
+    args = parser.parse_args()
+    if args.chunks.resolve().is_relative_to(Path(__file__).resolve().parent):
+        parser.error("Put score outputs outside the repository.")
+    os.umask(0o077)
+    QUAL_DATA_PATH, TRAIN_RESP_PATH, TEST_RESP_PATH, OUTPUT_CHUNK_DIR = args.archived_text, args.train, args.test, args.chunks
     try:
         client = OpenAI(api_key=os.environ.get("DEEPSEEK_API_KEY"), base_url="https://api.deepseek.com/v3.1_terminus_expires_on_20251015")  # not using https://api.deepseek.com/v1. Instead, using endpoint for v3.1 to promote consistency with real data scoring.
     except TypeError:

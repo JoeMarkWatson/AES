@@ -1,0 +1,1072 @@
+[
+  {
+    "caption": "Table 1. Evaluation metrics used to assess IDS.",
+    "note": "Both refers to the human and synthetic datasets. H1 and H2 are the two stated hypotheses. Other metrics provide complementary descriptive evidence. IDS = Information-Determined Scoring. SE = standard error. MAE = mean absolute error.",
+    "panels": [
+      {
+        "label": "",
+        "file": "table_01_metrics.csv",
+        "headers": [
+          "Metric",
+          "Dataset",
+          "Hypothesis",
+          "Purpose and interpretation"
+        ],
+        "columns": [
+          [
+            "Metric",
+            "text"
+          ],
+          [
+            "Dataset",
+            "text"
+          ],
+          [
+            "Hypothesis",
+            "text"
+          ],
+          [
+            "Purpose and interpretation",
+            "text"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "caption": "Table 2. Held-out performance of IDS using Jev as the scoring model.",
+    "note": "Human CAT used 461 training and 231 held-out respondents, with observed suicide ideation for 230. Cleaned synthetic CAT used 1,955 training and 976 held-out respondents. Baseline contains 19 closed items and zero text items. All Texts and Top 5 augment the closed-item bank with the indicated number of LLM-scored items. k counts closed items, with k = 0 denoting text-only estimates. Mean percentage reductions are averages of position-wise reductions relative to Baseline. Information equivalence is measured in average closed-item units over θ = −2 to 2. Percentage-point differences (pp) use unrounded proportions. An em dash indicates an unavailable or inapplicable value. ΔR² denotes change in R² against Baseline.",
+    "panels": [
+      {
+        "label": "A. Human",
+        "file": "table_02_jev_a.csv",
+        "headers": [
+          "Approach",
+          "LLM-scored items",
+          "Information equivalence",
+          "SE reduction k = 1–19 (%)",
+          "SE reduction k = 1–10 (%)",
+          "SE ≤ 0.30 at k = 10 (%)",
+          "Attainment change (pp)",
+          "Mean R² k = 1–19",
+          "Mean ΔR² k = 1–19"
+        ],
+        "columns": [
+          [
+            "Approach",
+            "text"
+          ],
+          [
+            "retained_LLM_n",
+            "count"
+          ],
+          [
+            "information_equivalence",
+            "2"
+          ],
+          [
+            "mean_SE_reduction_pct_1_19",
+            "2"
+          ],
+          [
+            "mean_SE_reduction_pct_1_10",
+            "2"
+          ],
+          [
+            "proportion_SE_le_030_k10",
+            "pct1"
+          ],
+          [
+            "threshold_gain_vs_baseline_pp",
+            "signed1"
+          ],
+          [
+            "mean_R2_1_19",
+            "3"
+          ],
+          [
+            "mean_delta_R2_1_19",
+            "signed3"
+          ]
+        ]
+      },
+      {
+        "label": "B. Synthetic",
+        "file": "table_02_jev_b.csv",
+        "headers": [
+          "Approach",
+          "LLM-scored items",
+          "Information equivalence",
+          "SE reduction k = 1–19 (%)",
+          "SE reduction k = 1–10 (%)",
+          "SE ≤ 0.30 at k = 10 (%)",
+          "Attainment change (pp)",
+          "Mean MAE k = 1–19",
+          "MAE reduction k = 1–19 (%)"
+        ],
+        "columns": [
+          [
+            "Approach",
+            "text"
+          ],
+          [
+            "retained_LLM_n",
+            "count"
+          ],
+          [
+            "information_equivalence",
+            "2"
+          ],
+          [
+            "mean_SE_reduction_pct_1_19",
+            "2"
+          ],
+          [
+            "mean_SE_reduction_pct_1_10",
+            "2"
+          ],
+          [
+            "proportion_SE_le_030_k10",
+            "pct1"
+          ],
+          [
+            "threshold_gain_vs_baseline_pp",
+            "signed1"
+          ],
+          [
+            "mean_MAE_1_19",
+            "3"
+          ],
+          [
+            "mean_MAE_reduction_pct_1_19",
+            "2"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "caption": "Table S1. Human CAT performance across direct-scoring pipelines and the corrected original English pipeline.",
+    "note": "Human CAT used 461 training and 231 held-out respondents, with observed suicide ideation for 230. Baseline contains 19 closed items and zero text items. All Texts and Top 5 augment the closed-item bank with the indicated number of LLM-scored items. k counts closed items, with k = 0 denoting text-only estimates. Mean percentage reductions are averages of position-wise reductions relative to Baseline. Info. equiv. is information equivalence in average closed-item units over θ = −2 to 2. Percentage-point differences (pp) use unrounded proportions. An em dash indicates an unavailable or inapplicable value. Original English denotes archived GPT-4o-mini English translations scored by historical DeepSeek. R² is against suicide ideation. ΔR² is the difference from Baseline. Divergence is the mean absolute difference from each respondent’s final Baseline estimate at k = 19. The position-level CSV covers k = 0–19.",
+    "panels": [
+      {
+        "label": "A. Item banks and precision",
+        "file": "table_s1_human_a.csv",
+        "headers": [
+          "Pipeline",
+          "Bank",
+          "Eligible candidates",
+          "Text items",
+          "Info. equiv.",
+          "SE reduction k = 1–19 (%)",
+          "SE reduction k = 1–10 (%)",
+          "SE ≤ 0.30 at k = 10 (%)",
+          "Attainment change (pp)"
+        ],
+        "columns": [
+          [
+            "Pipeline",
+            "text"
+          ],
+          [
+            "Bank",
+            "text"
+          ],
+          [
+            "eligible_candidate_n",
+            "count"
+          ],
+          [
+            "retained_LLM_n",
+            "count"
+          ],
+          [
+            "information_equivalence",
+            "2"
+          ],
+          [
+            "mean_SE_reduction_pct_1_19",
+            "2"
+          ],
+          [
+            "mean_SE_reduction_pct_1_10",
+            "2"
+          ],
+          [
+            "proportion_SE_le_030_k10",
+            "pct1"
+          ],
+          [
+            "threshold_gain_vs_baseline_pp",
+            "signed1"
+          ]
+        ]
+      },
+      {
+        "label": "B. Mean SE and convergent validity",
+        "file": "table_s1_human_b.csv",
+        "headers": [
+          "Pipeline",
+          "Bank",
+          "Mean SE k = 1–19",
+          "Mean SE k = 1–10",
+          "Mean R² k = 1–19",
+          "Mean R² k = 1–10",
+          "Mean ΔR² k = 1–19",
+          "Mean ΔR² k = 1–10"
+        ],
+        "columns": [
+          [
+            "Pipeline",
+            "text"
+          ],
+          [
+            "Bank",
+            "text"
+          ],
+          [
+            "mean_SE_1_19",
+            "3"
+          ],
+          [
+            "mean_SE_1_10",
+            "3"
+          ],
+          [
+            "mean_R2_1_19",
+            "3"
+          ],
+          [
+            "mean_R2_1_10",
+            "3"
+          ],
+          [
+            "mean_delta_R2_1_19",
+            "signed3"
+          ],
+          [
+            "mean_delta_R2_1_10",
+            "signed3"
+          ]
+        ]
+      },
+      {
+        "label": "C. Position-specific estimates",
+        "file": "table_s1_human_c.csv",
+        "headers": [
+          "Pipeline",
+          "Bank",
+          "Closed items (k)",
+          "Mean SE",
+          "R²",
+          "Mean θ",
+          "Mean absolute divergence"
+        ],
+        "columns": [
+          [
+            "Pipeline",
+            "text"
+          ],
+          [
+            "Bank",
+            "text"
+          ],
+          [
+            "k",
+            "count"
+          ],
+          [
+            "mean_SE",
+            "3"
+          ],
+          [
+            "R2",
+            "3"
+          ],
+          [
+            "mean_theta",
+            "3"
+          ],
+          [
+            "mean_abs_divergence",
+            "3"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "caption": "Table S2. Synthetic CAT performance across direct-scoring pipelines and the corrected original English pipeline.",
+    "note": "Cleaned synthetic CAT used 1,955 training and 976 held-out respondents. Baseline contains 19 closed items and zero text items. All Texts and Top 5 augment the closed-item bank with the indicated number of LLM-scored items. k counts closed items, with k = 0 denoting text-only estimates. Mean percentage reductions are averages of position-wise reductions relative to Baseline. Info. equiv. is information equivalence in average closed-item units over θ = −2 to 2. Percentage-point differences (pp) use unrounded proportions. An em dash indicates an unavailable or inapplicable value. Original English denotes historical DeepSeek scoring of synthetic English on the cleaned split. MAE and signed bias use generating θ. Signed bias is estimated minus generating θ. Divergence is the mean absolute difference from each respondent’s final Baseline estimate at k = 19. The position-level CSV covers k = 0–19.",
+    "panels": [
+      {
+        "label": "A. Item banks and precision",
+        "file": "table_s2_synthetic_a.csv",
+        "headers": [
+          "Pipeline",
+          "Bank",
+          "Eligible candidates",
+          "Text items",
+          "Info. equiv.",
+          "SE reduction k = 1–19 (%)",
+          "SE reduction k = 1–10 (%)",
+          "SE ≤ 0.30 at k = 10 (%)",
+          "Attainment change (pp)"
+        ],
+        "columns": [
+          [
+            "Pipeline",
+            "text"
+          ],
+          [
+            "Bank",
+            "text"
+          ],
+          [
+            "eligible_candidate_n",
+            "count"
+          ],
+          [
+            "retained_LLM_n",
+            "count"
+          ],
+          [
+            "information_equivalence",
+            "2"
+          ],
+          [
+            "mean_SE_reduction_pct_1_19",
+            "2"
+          ],
+          [
+            "mean_SE_reduction_pct_1_10",
+            "2"
+          ],
+          [
+            "proportion_SE_le_030_k10",
+            "pct1"
+          ],
+          [
+            "threshold_gain_vs_baseline_pp",
+            "signed1"
+          ]
+        ]
+      },
+      {
+        "label": "B. Mean SE and accuracy",
+        "file": "table_s2_synthetic_b.csv",
+        "headers": [
+          "Pipeline",
+          "Bank",
+          "Mean SE k = 1–19",
+          "Mean SE k = 1–10",
+          "Mean MAE k = 1–19",
+          "Mean MAE k = 1–10",
+          "MAE reduction k = 1–19 (%)",
+          "MAE reduction k = 1–10 (%)"
+        ],
+        "columns": [
+          [
+            "Pipeline",
+            "text"
+          ],
+          [
+            "Bank",
+            "text"
+          ],
+          [
+            "mean_SE_1_19",
+            "3"
+          ],
+          [
+            "mean_SE_1_10",
+            "3"
+          ],
+          [
+            "mean_MAE_1_19",
+            "3"
+          ],
+          [
+            "mean_MAE_1_10",
+            "3"
+          ],
+          [
+            "mean_MAE_reduction_pct_1_19",
+            "2"
+          ],
+          [
+            "mean_MAE_reduction_pct_1_10",
+            "2"
+          ]
+        ]
+      },
+      {
+        "label": "C. Position-specific estimates",
+        "file": "table_s2_synthetic_c.csv",
+        "headers": [
+          "Pipeline",
+          "Bank",
+          "Closed items (k)",
+          "Mean SE",
+          "MAE",
+          "Signed bias",
+          "Mean θ",
+          "Mean absolute divergence"
+        ],
+        "columns": [
+          [
+            "Pipeline",
+            "text"
+          ],
+          [
+            "Bank",
+            "text"
+          ],
+          [
+            "k",
+            "count"
+          ],
+          [
+            "mean_SE",
+            "3"
+          ],
+          [
+            "mean_abs_error",
+            "3"
+          ],
+          [
+            "signed_bias",
+            "3"
+          ],
+          [
+            "mean_theta",
+            "3"
+          ],
+          [
+            "mean_abs_divergence",
+            "3"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "caption": "Table S3. Translation robustness for the three human scoring models.",
+    "note": "Human CAT used 461 training and 231 held-out respondents, with observed suicide ideation for 230. Entries give paired values in the order stated. Table S1 gives the shared Baseline. Info. equiv. is in average closed-item units over θ = −2 to 2. The CSV retains the Baseline pairs and comparison-minus-reference differences. Differences between percentages are in percentage points. ΔR² is each run’s mean change in R² from its own Baseline. Pairs are direct Mandarin / translated scoring. In “X English / Y”, X translated the Mandarin to English and Y scored the translation. Comparisons are descriptive and apply to the specified pipelines.",
+    "panels": [
+      {
+        "label": "",
+        "file": "table_s3_translation.csv",
+        "headers": [
+          "Pipeline",
+          "Bank",
+          "Text items",
+          "Info. equiv.",
+          "SE reduction k = 1–19 (%)",
+          "SE reduction k = 1–10 (%)",
+          "SE ≤ 0.30 at k = 10 (%)",
+          "Mean R² k = 1–19",
+          "Mean ΔR² k = 1–19",
+          "R² at k = 19"
+        ],
+        "columns": [
+          [
+            "Pipeline",
+            "text"
+          ],
+          [
+            "Bank",
+            "text"
+          ],
+          [
+            "retained_LLM_n",
+            "count"
+          ],
+          [
+            "information_equivalence",
+            "2"
+          ],
+          [
+            "mean_SE_reduction_pct_1_19",
+            "2"
+          ],
+          [
+            "mean_SE_reduction_pct_1_10",
+            "2"
+          ],
+          [
+            "proportion_SE_le_030_k10",
+            "pct1"
+          ],
+          [
+            "mean_R2_1_19",
+            "3"
+          ],
+          [
+            "mean_delta_R2_1_19",
+            "signed3"
+          ],
+          [
+            "R2_k19",
+            "3"
+          ]
+        ],
+        "paired": true
+      }
+    ]
+  },
+  {
+    "caption": "Table S4. Score, selection, and psychometric repeatability across six human scoring pipelines.",
+    "note": "Human CAT used 461 training and 231 held-out respondents, with observed suicide ideation for 230. Entries give paired values in the order stated. Table S1 gives the shared Baseline. Info. equiv. is in average closed-item units over θ = −2 to 2. The CSV retains the Baseline pairs and comparison-minus-reference differences. Differences between percentages are in percentage points. ΔR² is each run’s mean change in R² from its own Baseline. Psychometric pairs are initial run / independent repeat. Score agreement is calculated over paired nonmissing item scores. Missing columns count score cells in each run. Retention is the percentage of initial items present in the repeat at the same stage. Item IDs, ordering changes and missing-score transitions are included in the CSVs.",
+    "panels": [
+      {
+        "label": "A. Agreement between scoring runs",
+        "file": "table_s4_repeatability_a.csv",
+        "headers": [
+          "Pipeline",
+          "Paired scores",
+          "Exact agreement (%)",
+          "Within one category (%)",
+          "Mean absolute score difference",
+          "Initial missing",
+          "Repeat missing"
+        ],
+        "columns": [
+          [
+            "Pipeline",
+            "text"
+          ],
+          [
+            "paired_scores",
+            "count"
+          ],
+          [
+            "exact_agreement",
+            "pct2"
+          ],
+          [
+            "within_one_agreement",
+            "pct2"
+          ],
+          [
+            "mean_absolute_difference",
+            "3"
+          ],
+          [
+            "original_missing",
+            "count"
+          ],
+          [
+            "repeat_missing",
+            "count"
+          ]
+        ]
+      },
+      {
+        "label": "B. Eligibility and item retention",
+        "file": "table_s4_repeatability_b.csv",
+        "headers": [
+          "Pipeline",
+          "Stage",
+          "Initial items",
+          "Repeat items",
+          "Retained",
+          "Retention (%)"
+        ],
+        "columns": [
+          [
+            "Pipeline",
+            "text"
+          ],
+          [
+            "Stage",
+            "text"
+          ],
+          [
+            "primary_n",
+            "count"
+          ],
+          [
+            "repeat_n",
+            "count"
+          ],
+          [
+            "retained_n",
+            "count"
+          ],
+          [
+            "primary_retention_pct",
+            "2"
+          ]
+        ]
+      },
+      {
+        "label": "C. Corrected CAT outcomes",
+        "file": "table_s4_repeatability_c.csv",
+        "headers": [
+          "Pipeline",
+          "Bank",
+          "Text items",
+          "Info. equiv.",
+          "SE reduction k = 1–19 (%)",
+          "SE reduction k = 1–10 (%)",
+          "SE ≤ 0.30 at k = 10 (%)",
+          "Mean R² k = 1–19",
+          "Mean ΔR² k = 1–19",
+          "R² at k = 19"
+        ],
+        "columns": [
+          [
+            "Pipeline",
+            "text"
+          ],
+          [
+            "Bank",
+            "text"
+          ],
+          [
+            "retained_LLM_n",
+            "count"
+          ],
+          [
+            "information_equivalence",
+            "2"
+          ],
+          [
+            "mean_SE_reduction_pct_1_19",
+            "2"
+          ],
+          [
+            "mean_SE_reduction_pct_1_10",
+            "2"
+          ],
+          [
+            "proportion_SE_le_030_k10",
+            "pct1"
+          ],
+          [
+            "mean_R2_1_19",
+            "3"
+          ],
+          [
+            "mean_delta_R2_1_19",
+            "signed3"
+          ],
+          [
+            "R2_k19",
+            "3"
+          ]
+        ],
+        "paired": true
+      }
+    ]
+  },
+  {
+    "caption": "Table S5. Rubric eligibility and selection frequencies in the six primary direct-scoring conditions.",
+    "note": "Each rubric was applied to 13 writing tasks per condition. Counts give the number of eligible task–rubric candidates and the number retained in each bank. A candidate was eligible when calibration returned the fourth threshold. All eligible candidates converged.",
+    "panels": [
+      {
+        "label": "",
+        "file": "table_s5_rubrics.csv",
+        "headers": [
+          "Dataset",
+          "Model",
+          "Rubric",
+          "Scoring criterion",
+          "Eligible candidates",
+          "All Texts selections",
+          "Top 5 selections"
+        ],
+        "columns": [
+          [
+            "dataset",
+            "text"
+          ],
+          [
+            "model",
+            "text"
+          ],
+          [
+            "rubric",
+            "text"
+          ],
+          [
+            "rubric_description",
+            "text"
+          ],
+          [
+            "eligible",
+            "count"
+          ],
+          [
+            "all_texts",
+            "count"
+          ],
+          [
+            "top5",
+            "count"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "caption": "Table S6. Writing-task performance in the six primary direct-scoring conditions.",
+    "note": "Each cell gives winning rubric / normalised selection-stage gain / Top 5 membership. E = essay. SC = sentence completion. An em dash indicates that no rubric was eligible for the task. Normalised gain is the saved single-candidate information gain summed at the training respondents’ baseline θ estimates and divided by training N (461 human or 1,955 synthetic). Top 5 ranks eligible task winners by their selection-stage gain.",
+    "panels": [
+      {
+        "label": "Human",
+        "file": "table_s6_tasks_a.csv",
+        "headers": [
+          "Task",
+          "Jev",
+          "DeepSeek",
+          "Qwen"
+        ],
+        "task_matrix": true
+      },
+      {
+        "label": "Synthetic",
+        "file": "table_s6_tasks_b.csv",
+        "headers": [
+          "Task",
+          "Jev",
+          "DeepSeek",
+          "Qwen"
+        ],
+        "task_matrix": true
+      }
+    ]
+  },
+  {
+    "caption": "Table S7. Candidate inclusion and exclusion by selection stage.",
+    "note": "Each condition started with 52 candidates (13 tasks × four rubrics). Candidates with fewer than three observed categories were skipped. Unsuccessful calibration counts include skipped and nonconvergent candidates. The no-fourth-threshold count includes all three nonconvergent fits and overlaps with the nonconvergence count. Eligibility required a fourth threshold. The human response-count rule required valid responses from at least 25% of training respondents and excluded zero winners. The synthetic fits had no response-count rule. “Below Top 5” counts All Texts items outside the Top 5 bank.",
+    "panels": [
+      {
+        "label": "A. Candidate calibration",
+        "file": "table_s7_candidate_flow_a.csv",
+        "headers": [
+          "Dataset",
+          "Model",
+          "Initial",
+          "Skipped (<3 categories)",
+          "Attempted",
+          "Converged",
+          "Nonconvergent",
+          "Unsuccessful",
+          "Attempted, no fourth threshold",
+          "Eligible"
+        ],
+        "columns": [
+          [
+            "dataset",
+            "text"
+          ],
+          [
+            "model",
+            "text"
+          ],
+          [
+            "initial",
+            "text"
+          ],
+          [
+            "skipped_lt3",
+            "text"
+          ],
+          [
+            "calibration_attempted",
+            "text"
+          ],
+          [
+            "converged",
+            "text"
+          ],
+          [
+            "attempted_nonconverged",
+            "text"
+          ],
+          [
+            "not_successfully_calibrated",
+            "text"
+          ],
+          [
+            "attempted_missing_b4",
+            "text"
+          ],
+          [
+            "eligible",
+            "text"
+          ]
+        ]
+      },
+      {
+        "label": "B. Bank selection",
+        "file": "table_s7_candidate_flow_b.csv",
+        "headers": [
+          "Dataset",
+          "Model",
+          "Eligible",
+          "Lower gain within task",
+          "Task winners",
+          "Response-count exclusions",
+          "All Texts",
+          "Below Top 5",
+          "Top 5"
+        ],
+        "columns": [
+          [
+            "dataset",
+            "text"
+          ],
+          [
+            "model",
+            "text"
+          ],
+          [
+            "eligible",
+            "text"
+          ],
+          [
+            "lower_gain_same_task",
+            "text"
+          ],
+          [
+            "task_winners",
+            "text"
+          ],
+          [
+            "response_count_exclusions",
+            "text"
+          ],
+          [
+            "all_texts",
+            "text"
+          ],
+          [
+            "below_top5",
+            "text"
+          ],
+          [
+            "top5",
+            "text"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "caption": "Table S8. Jointly calibrated All Texts item parameters and selection-stage gains for the six primary direct-scoring conditions.",
+    "note": "a is graded response model discrimination. b₁–b₄ are category thresholds. Item IDs combine task (E for essay or SC for sentence completion) and scoring rubric (a–d). The selection-stage gain is the stored single-candidate information gain summed over the training baseline θ estimates. Final mean item information comes from the jointly fitted All Texts model and is averaged at those baseline θ estimates. The CSV also includes normalised selection gain, grid mean information over θ = −2 to 2 and closed-item equivalents. All estimates are retained, including extreme thresholds. “Top 5” indicates membership in the separately fitted Top 5 bank.",
+    "panels": [
+      {
+        "label": "Human",
+        "file": "table_s8_item_parameters_a.csv",
+        "headers": [
+          "Model",
+          "Item ID",
+          "a",
+          "b₁",
+          "b₂",
+          "b₃",
+          "b₄",
+          "Selection-stage gain (sum)",
+          "Final mean item information",
+          "Top 5"
+        ],
+        "columns": [
+          [
+            "model",
+            "text"
+          ],
+          [
+            "item_id",
+            "text"
+          ],
+          [
+            "discrimination_a",
+            "3"
+          ],
+          [
+            "b1",
+            "3"
+          ],
+          [
+            "b2",
+            "3"
+          ],
+          [
+            "b3",
+            "3"
+          ],
+          [
+            "b4",
+            "3"
+          ],
+          [
+            "ids_selection_stage_information_gain",
+            "3"
+          ],
+          [
+            "final_mean_info_training_theta",
+            "4"
+          ],
+          [
+            "included_in_top5",
+            "boolean"
+          ]
+        ]
+      },
+      {
+        "label": "Synthetic",
+        "file": "table_s8_item_parameters_b.csv",
+        "headers": [
+          "Model",
+          "Item ID",
+          "a",
+          "b₁",
+          "b₂",
+          "b₃",
+          "b₄",
+          "Selection-stage gain (sum)",
+          "Final mean item information",
+          "Top 5"
+        ],
+        "columns": [
+          [
+            "model",
+            "text"
+          ],
+          [
+            "item_id",
+            "text"
+          ],
+          [
+            "discrimination_a",
+            "3"
+          ],
+          [
+            "b1",
+            "3"
+          ],
+          [
+            "b2",
+            "3"
+          ],
+          [
+            "b3",
+            "3"
+          ],
+          [
+            "b4",
+            "3"
+          ],
+          [
+            "ids_selection_stage_information_gain",
+            "3"
+          ],
+          [
+            "final_mean_info_training_theta",
+            "4"
+          ],
+          [
+            "included_in_top5",
+            "boolean"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "caption": "Table S9. Retained significance tests of absolute error in the cleaned synthetic CAT.",
+    "note": "Each pipeline was evaluated on the same 976 held-out respondents. Repeated-measures ANOVA used absolute error at positions k = 1–19, with variant and position as within-respondent factors. Degrees of freedom and p-values use the Greenhouse–Geisser correction (ε). Contrasts compare participant-average absolute error over k = 1–19. A positive difference indicates larger error in the first named variant. The three p-values per pipeline are Bonferroni adjusted. Contrast SE is the standard error of the paired difference.",
+    "panels": [
+      {
+        "label": "A. Repeated-measures ANOVA",
+        "file": "table_s9_synthetic_accuracy_tests_a.csv",
+        "headers": [
+          "Pipeline",
+          "Effect",
+          "F",
+          "ε",
+          "Numerator df",
+          "Denominator df",
+          "p"
+        ],
+        "columns": [
+          [
+            "Pipeline",
+            "text"
+          ],
+          [
+            "Effect_label",
+            "text"
+          ],
+          [
+            "F",
+            "3"
+          ],
+          [
+            "epsilon",
+            "3"
+          ],
+          [
+            "num_df",
+            "2"
+          ],
+          [
+            "den_df",
+            "2"
+          ],
+          [
+            "p_value",
+            "p"
+          ]
+        ]
+      },
+      {
+        "label": "B. Pairwise contrasts",
+        "file": "table_s9_synthetic_accuracy_tests_b.csv",
+        "headers": [
+          "Pipeline",
+          "Contrast",
+          "MAE difference",
+          "Contrast SE",
+          "df",
+          "t",
+          "Adjusted p"
+        ],
+        "columns": [
+          [
+            "Pipeline",
+            "text"
+          ],
+          [
+            "Comparison",
+            "text"
+          ],
+          [
+            "estimate",
+            "5"
+          ],
+          [
+            "contrast_SE",
+            "5"
+          ],
+          [
+            "df",
+            "count"
+          ],
+          [
+            "t.ratio",
+            "3"
+          ],
+          [
+            "p.value",
+            "p"
+          ]
+        ]
+      }
+    ]
+  }
+]

@@ -31,3 +31,46 @@ __pycache__/
 /private_data/
 /corrected_split_evaluation/
 **/*.rds
+
+# New private inference artifacts (normally stored outside this repository)
+/openrouter_runs/
+/mandarin_bundle.json
+/private_openrouter_config.json
+/original_essay_prompt.txt
+**/stages.sqlite3*
+
+# Local runs, preserved historical outputs, and serialized research objects
+/output
+/runs/
+/artifacts/
+/.Rproj.user/
+**/*.rda
+**/*.rdata
+**/*.RDS
+**/*.sqlite
+**/*.sqlite3
+**/*.sqlite3-*
+**/*.db
+**/*.log
+**/*.xlsx
+**/*.xls
+**/*.pem
+**/*.key
+**/*.pkl
+**/*.pickle
+**/*.npz
+**/*.parquet
+**/*.jsonl
+**/run.lock
+**/Rplots.pdf
+**/.Renviron
+/config/*.local.json
+/sampled_example_rows.csv
+/translated_sc*.csv
+/fit_cache/
+/mandarin_preparation/
+
+# Local compatibility links to archived methods records referenced by the private master
+/FULL_RUNS.md
+/SYNTHETIC_SCORING.md
+/report_cat_results.R

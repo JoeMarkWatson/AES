@@ -1,6 +1,5 @@
-openai
-pandas
-spacy
-numpy
-scikit-learn
-rpy2
+# Core scoring and the optional historical generation/scoring scripts.
+certifi==2026.11.20
+numpy==2.5.5
+openai==3.60.0
+pandas==3.1.2

@@ -1,0 +1,31 @@
+{
+  "model": "deepseek/deepseek-v4.1-flash-1017",
+  "mode": "direct",
+  "prompt_version": "historical_d2_direct_v2",
+  "run_id": "pilot_001",
+  "input_bundle": "../../mandarin_preparation/mandarin_bundle.json",
+  "output_root": "../../openrouter_runs",
+  "approved_for_private_data": false,
+  "approval_reference": "",
+  "provider": {
+    "only": [
+      "deepinfra/fp8"
+    ],
+    "allow_fallbacks": false,
+    "require_parameters": true,
+    "data_collection": "deny",
+    "zdr": true
+  },
+  "parameters": {
+    "temperature": 0,
+    "max_tokens": 128,
+    "reasoning": {
+      "enabled": false
+    }
+  },
+  "translation_max_tokens": 4096,
+  "structured_scores": true,
+  "timeout": 120,
+  "attempts": 3,
+  "api": "chat"
+}

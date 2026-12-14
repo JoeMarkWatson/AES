@@ -1,0 +1,25 @@
+dataset,model,rubric,rubric_description,eligible,all_texts,top5
+Human,Jev,A,Relative likelihood,11,9,4
+Human,Jev,B,Level of concern,4,2,1
+Human,Jev,C,Agreement with depression statement,1,1,0
+Human,Jev,D,Emotional content,6,0,0
+Human,DeepSeek,A,Relative likelihood,5,2,1
+Human,DeepSeek,B,Level of concern,6,4,2
+Human,DeepSeek,C,Agreement with depression statement,1,0,0
+Human,DeepSeek,D,Emotional content,6,2,2
+Human,Qwen,A,Relative likelihood,2,2,2
+Human,Qwen,B,Level of concern,3,2,1
+Human,Qwen,C,Agreement with depression statement,4,0,0
+Human,Qwen,D,Emotional content,4,2,2
+Synthetic,Jev,A,Relative likelihood,10,7,3
+Synthetic,Jev,B,Level of concern,5,4,1
+Synthetic,Jev,C,Agreement with depression statement,2,1,1
+Synthetic,Jev,D,Emotional content,4,0,0
+Synthetic,DeepSeek,A,Relative likelihood,6,5,3
+Synthetic,DeepSeek,B,Level of concern,4,2,0
+Synthetic,DeepSeek,C,Agreement with depression statement,1,1,1
+Synthetic,DeepSeek,D,Emotional content,3,1,1
+Synthetic,Qwen,A,Relative likelihood,0,0,0
+Synthetic,Qwen,B,Level of concern,7,5,4
+Synthetic,Qwen,C,Agreement with depression statement,3,2,1
+Synthetic,Qwen,D,Emotional content,6,1,0

@@ -1,0 +1,22 @@
+{
+  "model": "MODEL_OWNER/MODEL_ID",
+  "mode": "direct",
+  "prompt_version": "historical_d2_v1",
+  "run_id": "pilot_001",
+  "input_bundle": "../../mandarin_bundle.json",
+  "output_root": "../../openrouter_runs",
+  "approved_for_private_data": false,
+  "approval_reference": "",
+  "provider": {
+    "only": ["APPROVED_PROVIDER_SLUG"],
+    "allow_fallbacks": false,
+    "require_parameters": true,
+    "data_collection": "deny",
+    "zdr": true
+  },
+  "parameters": {"temperature": 0, "seed": 123, "max_tokens": 64},
+  "translation_max_tokens": 4096,
+  "structured_scores": true,
+  "timeout": 120,
+  "attempts": 3
+}

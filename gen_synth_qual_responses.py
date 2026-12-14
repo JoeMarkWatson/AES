@@ -3,12 +3,20 @@ import numpy as np
 import pandas as pd
 import os
 import json
-import sys
-import pandas as pd
+import argparse
+from pathlib import Path
 import random
-import regex as re
 
-OpenAI.api_key = os.environ.get("OPENAI_API_KEY")
+parser = argparse.ArgumentParser(description="Historical text generator (authorised inputs and paid API required).")
+parser.add_argument("synthetic_closed_dir", type=Path)
+parser.add_argument("authorised_examples", type=Path)
+parser.add_argument("translated_stems", type=Path)
+parser.add_argument("output", type=Path)
+args = parser.parse_args()
+repo = Path(__file__).resolve().parent
+if args.output.resolve().is_relative_to(repo):
+    parser.error("Put response outputs outside the repository.")
+os.umask(0o077)
 client = OpenAI()
 
 
@@ -196,29 +204,29 @@ _hobbies: list[str] = []
 _degrees: list[str] = []
 _states: dict[str, float] = {}
 
-with open("input/hobbies.txt", "r", encoding="utf-8") as f:
+with open(repo / "input" / "hobbies.txt", "r", encoding="utf-8") as f:
   for line in f.read().splitlines():
     _hobbies.append(line.strip())
 
-with open("input/degrees.txt", "r", encoding="utf-8") as f:
+with open(repo / "input" / "degrees.txt", "r", encoding="utf-8") as f:
   for line in f.read().splitlines():
     _degrees.append(line.strip())
 
-with open("input/states.json", "r", encoding="utf-8") as f:
+with open(repo / "input" / "states.json", "r", encoding="utf-8") as f:
   _states = json.load(f)
   for state in _states:
     _states[state] = _states[state] / 100  # percentage to decimal
 
 # read in the data, resps_train, open q names
-synth_resps_train = pd.read_csv('output/synth_resps_train_d2UPDATED.csv')
-synth_resps_test = pd.read_csv('output/synth_resps_test_d2UPDATED.csv')
-real_qual = pd.read_csv('../cdftlm_train_pur_d2UPDATED.csv')
+synth_resps_train = pd.read_csv(args.synthetic_closed_dir / "synth_resps_train_d2UPDATED.csv")
+synth_resps_test = pd.read_csv(args.synthetic_closed_dir / "synth_resps_test_d2UPDATED.csv")
+real_qual = pd.read_csv(args.authorised_examples)
 real_qual.loc[real_qual['age'] == 175, 'age'] = 17  # fix age error
 real_qual = real_qual.rename(columns={'trans_text': 'E'})
 srts = sample_rows_qual(real_qual)  # sample real_qual
-srts.to_csv('../sampled_example_rows.csv', index=False)
 
-open_qs = pd.read_csv('../translated_sc_names_d2.csv')
+
+open_qs = pd.read_csv(args.translated_stems)
 open_qs.columns = ['key', 'q_text']
 
 # stack synth_resps_train and synth_resps_test
@@ -236,7 +244,7 @@ synth_resps['true_theta_percentile'] = synth_resps['true_theta_percentile'].clip
 open_qs_dict = make_open_qs_dict(open_qs, real_qual)
 
 # File path for saving
-output_file = "output/synth_qual_resps_d2.csv"
+output_file = args.output.resolve()
 #output_file = "output/synth_qual_resps_d2TRIAL.csv"
 #output_file = "output/synth_qual_resps_d2TRIAL2.csv"
 #output_file = "output/synth_qual_resps_d2TRIAL3.csv"

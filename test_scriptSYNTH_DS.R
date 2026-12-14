@@ -1,6 +1,12 @@
 # # # CAT Simulation and Analysis for SYNTHETIC Data # # #
 
-setwd(dirname(rstudioapi::getActiveDocumentContext()$path))
+.aes_script_dir <- local({
+  source_files <- Filter(Negate(is.null), lapply(sys.frames(), function(frame) frame$ofile))
+  script_args <- grep("^--file=", commandArgs(trailingOnly = FALSE), value = TRUE)
+  script_path <- if (length(source_files)) tail(source_files, 1L)[[1L]] else sub("^--file=", "", script_args)
+  if (length(script_path) != 1L) stop("Run the synthetic CAT script using source() or Rscript.")
+  dirname(normalizePath(script_path, mustWork = TRUE))
+})
 
 # # 1. Load packages and Define Functions ----
 library(mirt)
@@ -15,8 +21,8 @@ library(emmeans)   # For post-hoc tests
 # # # FUNCTION DEFINITIONS # # #
 
 # Prepares the dataset for a given set of chosen LLM items.
-load_kept_GPT_items = function(kept_items_df, full_df, closed_item_names) {
-  required_cols <- c("ID", "true_theta", closed_item_names, kept_items_df$item)
+prepare_model_data <- function(fit_object, full_df) {
+  required_cols <- c("ID", "true_theta", colnames(fit_object@Data$data))
   return(full_df[, required_cols])
 }
 
@@ -35,8 +41,8 @@ cat_sim = function(fit_obj, data_for_sim) {
   open_items <- all_items[!all_items %in% c(closed_items, 'ID', 'true_theta')]
   
   params <- coef(fit_obj, IRTpar=TRUE, simplify=TRUE)
-  itembank <- params$items
-  itembank_closed <- itembank[rownames(itembank) %in% closed_items, ]
+  # catR's dichotomous bank uses a, b, lower asymptote, and upper asymptote.
+  itembank_closed <- params$items[closed_items, c("a", "b", "g", "u"), drop = FALSE]
   
   theta_df <- create_obj(data_for_sim, closed_items)
   tse_df <- create_obj(data_for_sim, closed_items)
@@ -64,7 +70,7 @@ cat_sim = function(fit_obj, data_for_sim) {
       
       if (sum(is.na(closed_resps)) >= 1) {
         fso_F1_nextItem = ifelse(is.na(fso_F1), 0, fso_F1) # added 08102025
-        fso_ni <- nextItem(itemBank = itembank_closed, model = 'GRM', theta = fso_F1_nextItem, out = outvec)
+        fso_ni <- nextItem(itemBank = itembank_closed, model = NULL, theta = fso_F1_nextItem, out = outvec)
         closed_resps[fso_ni$item] <- data_for_sim[r, fso_ni$name]
         outvec <- c(outvec, fso_ni$item)
       }
@@ -82,7 +88,7 @@ cat_sim2 = function(fit_obj, data_all) {
   open_items <- all_items[!all_items %in% c(closed_items, 'ID', 'true_theta')]
   
   params <- coef(fit_obj, IRTpar=TRUE, simplify=TRUE)
-  itembank_closed <- params$items[rownames(params$items) %in% closed_items, ]
+  itembank_closed <- params$items[closed_items, c("a", "b", "g", "u"), drop = FALSE]
   
   chunks <- list(
     data_all[data_all$true_theta < -0.67, ],
@@ -114,7 +120,7 @@ cat_sim2 = function(fit_obj, data_all) {
         theta_vec <- c(theta_vec, fso_F1)
         if (sum(is.na(closed_resps)) >= 1) {
           fso_F1_nextItem = ifelse(is.na(fso_F1), 0, fso_F1) # added 08102025
-          fso_ni <- nextItem(itemBank = itembank_closed, model = 'GRM', theta = fso_F1_nextItem, out=outvec)
+          fso_ni <- nextItem(itemBank = itembank_closed, model = NULL, theta = fso_F1_nextItem, out=outvec)
           closed_resps[fso_ni$item] <- chunk_data[r, fso_ni$name]
           outvec <- c(outvec, fso_ni$item)
         }
@@ -129,18 +135,16 @@ cat_sim2 = function(fit_obj, data_all) {
 }
 
 # Wrapper for sim 1.
-load_n_cat_sim = function(closed_only=FALSE, kept_items_df, fit_object, full_df, closed_item_names) {
+load_n_cat_sim = function(closed_only=FALSE, fit_object, full_df, closed_item_names) {
   theta_range <- seq(-4, 4, 0.1)
   model_test_info <- testinfo(x=fit_object, Theta=theta_range)
+  itk_df <- prepare_model_data(fit_object, full_df)
   
   if (closed_only) {
-    itk_df <- full_df[c("ID", "true_theta", closed_item_names)]
     selected_item_s_info <- model_test_info / length(closed_item_names)
   } else {
-    itk_df <- load_kept_GPT_items(kept_items_df = kept_items_df, full_df = full_df, closed_item_names = closed_item_names)
-    o_item_names <- kept_items_df$item
     all_model_items <- colnames(fit_object@Data$data)
-    o_item_indices <- match(o_item_names, all_model_items)
+    o_item_indices <- which(!all_model_items %in% closed_item_names)
     model_items_info <- testinfo(x = fit_object, Theta = theta_range, which.items = o_item_indices)
     if (is.null(dim(model_items_info))) model_items_info <- matrix(model_items_info, ncol = 1)
     selected_item_s_info <- rowSums(model_items_info)
@@ -152,12 +156,8 @@ load_n_cat_sim = function(closed_only=FALSE, kept_items_df, fit_object, full_df,
 }
 
 # Wrapper for sim 2.
-load_n_cat_sim2 = function(closed_only=FALSE, kept_items_df, fit_object, full_df, closed_item_names) {
-  if (closed_only) {
-    itk_df <- full_df[c("ID", "true_theta", closed_item_names)]
-  } else {
-    itk_df <- load_kept_GPT_items(kept_items_df = kept_items_df, full_df = full_df, closed_item_names = closed_item_names)
-  }
+load_n_cat_sim2 = function(fit_object, full_df) {
+  itk_df <- prepare_model_data(fit_object, full_df)
   r_obj <- cat_sim2(fit_obj=fit_object, data_all=itk_df)
   return(r_obj)
 }
@@ -175,10 +175,10 @@ plot_subplots_whole_sample <- function(obj_list, color_mapping) {
   
   # UPDATED LABELS/TITLES
   y_axis_labels <- c(
-    "Mean θ Estimate",
-    "Mean θ Estimate Standard Error",
-    "Mean Abs. Error |θ_est - θ_true|",
-    "Mean Bias (θ_est - θ_true)"
+    "Mean theta estimate",
+    "Mean theta standard error",
+    "Mean absolute error vs true theta",
+    "Mean signed bias vs true theta"
   )
   
   metric_titles <- c(
@@ -275,7 +275,8 @@ plot_subplots_whole_sample <- function(obj_list, color_mapping) {
 plot_subplots_theta_groups <- function(obj_list, metric = "ttd", color_mapping) {
   metric_dfs <- paste0(metric, "_df")
   
-  chunk_titles <- c("A. θ < -1 SD", "B. -1 SD <= θ < 0", "C. 0 <= θ < 1 SD", "D. θ >= 1 SD")
+  chunk_titles <- c("A. Theta < -0.67", "B. -0.67 <= theta < 0",
+                    "C. 0 <= theta < 0.67", "D. Theta >= 0.67")
   
   plot_list <- list()
   
@@ -300,9 +301,9 @@ plot_subplots_theta_groups <- function(obj_list, metric = "ttd", color_mapping) 
     # UPDATED Y LABELS FOR SI PLOTS
     y_lab <- if (i == 1) {
       if (metric == "ttd") {
-        "Mean Abs. Error |θ_est - θ_true|"
+        "Mean absolute error vs true theta"
       } else {
-        "Mean Bias (θ_est - θ_true)"
+        "Mean signed bias vs true theta"
       }
     } else { "" }
     
@@ -384,13 +385,14 @@ plot_divergence_from_closed <- function(obj_list, color_mapping) {
   print(p)
 }
 
-# Performs ANOVA and post-hoc tests.
-perform_anova_analysis <- function(obj_list, data_index, dv_name, color_mapping) {
+# Tests absolute theta error across CAT variants and item positions.
+perform_accuracy_anova <- function(obj_list, color_mapping) {
+  dv_name <- "Accuracy"
   all_models_data <- list()
   
   for (model_name in names(obj_list)) {
     model_label <- obj_list[[model_name]]$label
-    metric_data <- obj_list[[model_name]]$data[[data_index]]
+    metric_data <- obj_list[[model_name]]$data[[4]]
     
     long_df <- metric_data %>%
       mutate(Id = row_number()) %>%
@@ -410,6 +412,9 @@ perform_anova_analysis <- function(obj_list, data_index, dv_name, color_mapping)
   cat(paste("\n--- Running ANOVA for:", dv_name, "---\n"))
   aov_results <- aov_ez(data = anova_data_filtered, dv = dv_name, id = "Id", within = c("Model", "ItemNumber"))
   print(aov_results)
+  anova_table <- as.data.frame(anova(aov_results, correction = "GG", es = "ges"))
+  anova_table$Effect <- rownames(anova_table)
+  write.csv(anova_table, result_file("synth_accuracy_anova_full_precision.csv"), row.names = FALSE)
   
   cat(paste("\n--- Running Post-Hoc Comparisons for:", dv_name, "---\n"))
   posthoc_results <- emmeans(aov_results, ~ Model, model = "multivariate") %>%
@@ -421,40 +426,59 @@ perform_anova_analysis <- function(obj_list, data_index, dv_name, color_mapping)
 # # 2. Main Execution Block ----
 
 # --- Load Data and Models ---
-root <- '/Users/jw/Desktop/dt/jbs_work/Psychometrician_position/ivan proj/'
-load(paste0(root, "git_repo/output/fit_bciai_incremental_SYNTH.RData")) # loads as fit_bciai
-load(paste0(root, "git_repo/output/fit_top5_incremental_SYNTH.RData"))  # loads as fit_top5
-
-all_data <- read.csv('output/scored_essays/DS_sentsOutput_SYNTH_d2.csv')
-all_candidate_performance <- read.csv(paste0(root, "git_repo/output/all_candidate_items_performance_SYNTH.csv"))
-
+source(file.path(.aes_script_dir, "analysis_condition.R"))
+source(file.path(.aes_script_dir, "analysis_condition_synth.R"))
+condition <- aes_synthetic_condition(.aes_script_dir)
+model_files <- file.path(condition$model_dir, c(condition$anchor_file, "fit_bciai_incremental.RData",
+                                               "fit_top5_incremental.RData"))
+for (path in model_files) load(path)
 closed_items <- paste0('q', c(1:15, 17:20), 'p')
-train_data_df <- read.csv('output/synth_resps_train_d2UPDATED.csv')
-fitc <- mirt(train_data_df[closed_items], model=1, technical=list(NCYCLES=3000))
+training <- merge(condition$training, condition$scores, by = "ID")
+all_data <- merge(condition$test, condition$scores, by = "ID")
+stopifnot(nrow(training) == nrow(condition$training), nrow(all_data) == nrow(condition$test),
+          !length(intersect(training$ID, all_data$ID)))
+anchor_params <- mod2values(fitc)
+for (fit in list(fitc, fit_bciai, fit_top5)) {
+  cols <- colnames(fit@Data$data)
+  stopifnot(nrow(fit@Data$data) == nrow(training), identical(head(cols, 19L), closed_items),
+            all(cols %in% names(all_data)))
+  matches <- function(df) isTRUE(all.equal(as.matrix(fit@Data$data), as.matrix(df[cols]),
+                                           check.attributes = FALSE))
+  stopifnot(matches(training) || matches(training[match(condition$training$ID, training$ID), ]))
+  if (length(cols) > 19L) {
+    p <- mod2values(fit)
+    p <- p[p$item %in% anchor_params$item, ]
+    stopifnot(identical(p$item, anchor_params$item), identical(p$name, anchor_params$name),
+              !any(p$est), max(abs(p$value - anchor_params$value)) < 1e-14)
+  }
+}
+stopifnot(all(colnames(fit_top5@Data$data) %in% colnames(fit_bciai@Data$data)))
+run_parent <- Sys.getenv("AES_CAT_OUTPUT_PARENT", condition$eval_parent)
+dir.create(run_parent, recursive = TRUE, mode = "0700", showWarnings = FALSE)
+output_dir <- tempfile(paste0(format(Sys.time(), "%Y%m%d_%H%M%S"), "_"), tmpdir = run_parent)
+stopifnot(dir.create(output_dir, mode = "0700"))
+result_file <- function(name) file.path(output_dir, name)
+tracked_inputs <- c(condition$input_files, model_files,
+                    file.path(condition$model_dir, c("condition.rds", "numerical_settings.csv")),
+                    file.path(.aes_script_dir, c("test_scriptSYNTH_DS.R", "analysis_condition.R", "analysis_condition_synth.R")))
+write.csv(data.frame(file = tracked_inputs, sha256 = vapply(tracked_inputs, function(path)
+  digest::digest(file = path, algo = "sha256"), character(1))),
+  result_file("input_model_code_hashes.csv"), row.names = FALSE)
+writeLines(c(capture.output(sessionInfo()), "CAT seed: 20260319"), result_file("sessionInfo.txt"))
+write.csv(data.frame(train_n = nrow(training), test_n = nrow(all_data),
+                     missing_train_scores = sum(is.na(training[setdiff(names(condition$scores), "ID")])),
+                     missing_test_scores = sum(is.na(all_data[setdiff(names(condition$scores), "ID")]))),
+          result_file("sample_counts.csv"), row.names = FALSE)
+set.seed(20260319)
+pdf(result_file("synth_CAT_panels.pdf"), width = 12, height = 14)
 
-# --- Prepare Item Sets ---
-all_best_versions <- all_candidate_performance %>%
-  filter(!is.na(b4)) %>%
-  mutate(item_base = gsub(".$", "", item)) %>%
-  group_by(item_base) %>%
-  filter(tinfo_gain == max(tinfo_gain, na.rm = TRUE)) %>%
-  ungroup()
-
-items_to_keep_bciai <- all_best_versions %>%
-  filter(n_value >= (nrow(train_data_df) / 4)) %>%
-  filter(a >= 0.3)
-
-items_to_keep_top5 <- items_to_keep_bciai %>%
-  arrange(desc(tinfo_gain)) %>%
-  slice_head(n = 5)
-
-# --- Run CAT Simulation 1 (Whole Sample) ---
+# --- Run CAT Simulation 1 (Held-Out Sample) ---
 print("--- Running CAT Simulation 1: Closed Items Only ---")
 closed_objs_r <- load_n_cat_sim(closed_only = TRUE, fit_object=fitc, full_df=all_data, closed_item_names=closed_items)
 print("--- Running CAT Simulation 1: Best All Items Model ---")
-bciai_objs_r <- load_n_cat_sim(kept_items_df = items_to_keep_bciai, fit_object = fit_bciai, full_df=all_data, closed_item_names=closed_items)
+bciai_objs_r <- load_n_cat_sim(fit_object = fit_bciai, full_df=all_data, closed_item_names=closed_items)
 print("--- Running CAT Simulation 1: Top 5 Items Model ---")
-top5_objs_r <- load_n_cat_sim(kept_items_df = items_to_keep_top5, fit_object = fit_top5, full_df=all_data, closed_item_names=closed_items)
+top5_objs_r <- load_n_cat_sim(fit_object = fit_top5, full_df=all_data, closed_item_names=closed_items)
 
 # --- Prepare Objects for Plotting and Analysis ---
 obj_list <- list(
@@ -485,11 +509,11 @@ plot_subplots_whole_sample(obj_list, color_map)
 
 # --- Run CAT Simulation 2 (by Theta Group) ---
 print("--- Running CAT Simulation 2: Closed Items Only ---")
-closed_objs_r2 <- load_n_cat_sim2(closed_only = TRUE, fit_object=fitc, full_df=all_data, closed_item_names=closed_items)
+closed_objs_r2 <- load_n_cat_sim2(fit_object=fitc, full_df=all_data)
 print("--- Running CAT Simulation 2: Best All Items Model ---")
-bciai_objs_r2 <- load_n_cat_sim2(kept_items_df = items_to_keep_bciai, fit_object = fit_bciai, full_df=all_data, closed_item_names=closed_items)
+bciai_objs_r2 <- load_n_cat_sim2(fit_object = fit_bciai, full_df=all_data)
 print("--- Running CAT Simulation 2: Top 5 Items Model ---")
-top5_objs_r2 <- load_n_cat_sim2(kept_items_df = items_to_keep_top5, fit_object = fit_top5, full_df=all_data, closed_item_names=closed_items)
+top5_objs_r2 <- load_n_cat_sim2(fit_object = fit_top5, full_df=all_data)
 
 # --- Plot Sim 2 Results ---
 obj_list2 <- list(
@@ -502,18 +526,11 @@ plot_subplots_theta_groups(obj_list2, metric = "ttd",  color_mapping = color_map
 print("--- Plotting Theta Subgroup Results (Bias) ---")
 plot_subplots_theta_groups(obj_list2, metric = "bias", color_mapping = color_map)
 
-# --- Perform ANOVA ---
-print("--- Performing ANOVA and Post-Hoc Tests ---")
-posthoc_results_precision <- perform_anova_analysis(obj_list, 3, "TSE",      color_map)
-posthoc_results_accuracy  <- perform_anova_analysis(obj_list, 4, "Accuracy", color_map)
-
-# --- View and Save ANOVA Results ---
-cat("\n\n--- ANOVA FINAL RESULTS: ESTIMATION PRECISION ---\n")
-print(posthoc_results_precision)
-#write.csv(as.data.frame(posthoc_results_precision), "output/synth_posthoc_precision_results.csv", row.names = FALSE)
+# --- Synthetic accuracy ANOVA and post-hoc contrasts ---
+posthoc_results_accuracy <- perform_accuracy_anova(obj_list, color_map)
 cat("\n\n--- ANOVA FINAL RESULTS: ACCURACY ---\n")
 print(posthoc_results_accuracy)
-#write.csv(as.data.frame(posthoc_results_accuracy), "output/synth_posthoc_accuracy_results.csv", row.names = FALSE)
+write.csv(as.data.frame(posthoc_results_accuracy), result_file("synth_posthoc_accuracy_results.csv"), row.names = FALSE)
 
 # --- Calculate Information Equivalence ---
 print("--- Calculating Information Equivalence ---")
@@ -533,7 +550,10 @@ summary_table <- bind_rows(results_list) %>% arrange(desc(AvgEquivalence))
 
 cat("\n--- Information Equivalence Summary Table ---\n")
 print(summary_table)
-write.csv(summary_table, "output/synth_infoEquivSummary.csv", row.names = FALSE)
+training_equiv <- read.csv(file.path(condition$model_dir, "synth_infoEquivSummary.csv"))
+stopifnot(isTRUE(all.equal(summary_table$AvgEquivalence,
+  training_equiv$AvgEquivalence[match(summary_table$Model, training_equiv$Model)], tolerance = 1e-12)))
+write.csv(summary_table, result_file("synth_infoEquivSummary.csv"), row.names = FALSE)
 
 # NEW: explicitly print BOTH model values for manuscript copy/paste
 equiv_all_texts  <- summary_table$AvgEquivalence[summary_table$Model == "All Texts"]
@@ -553,8 +573,6 @@ cat(sprintf(
 # ============================================================
 
 # Data summary tables (SYNTHETIC DATA)
-
-dir.create("output", showWarnings = FALSE, recursive = TRUE)
 
 # ---- Utility: return mean by position (k) for a person-by-position matrix/data.frame
 mean_by_pos <- function(mat) {
@@ -684,14 +702,13 @@ se_delta_2dp  <- round_numeric_cols(se_delta,  digits = 2, exclude = c("k"))
 mae_delta_2dp <- round_numeric_cols(mae_delta, digits = 2, exclude = c("k"))
 
 # Save deltas by position (2DP)
-readr::write_csv(se_delta_2dp,  "output/synth_SE_pctReduction_vsBaseline_by_position_2dp.csv")
-readr::write_csv(mae_delta_2dp, "output/synth_MAE_pctReduction_vsBaseline_by_position_2dp.csv")
+readr::write_csv(se_delta_2dp, result_file("synth_SE_pctReduction_vsBaseline_by_position_2dp.csv"))
+readr::write_csv(mae_delta_2dp, result_file("synth_MAE_pctReduction_vsBaseline_by_position_2dp.csv"))
 
 # Headline summaries: all positions and early positions (2DP)
-headline <- headline_summaries(se_delta, mae_delta, early_ks = 1:10, all_ks = 1:19) %>%  # <-- CHANGED: 1:10
-  dplyr::mutate(Value = round(Value, 2))
-
-readr::write_csv(headline, "output/synth_headline_SEpct_and_MAEpct_2dp.csv")
+headline <- headline_summaries(se_delta, mae_delta, early_ks = 1:10, all_ks = 1:19)
+readr::write_csv(dplyr::mutate(headline, Value = round(Value, 2)),
+                result_file("synth_headline_SEpct_and_MAEpct_2dp.csv"))
 
 # Threshold attainment as PROPORTION by position + wide table (2DP)
 thresh_prop_tbl <- threshold_prop_by_position(obj_list, thresholds = c(0.40, 0.35, 0.30))
@@ -706,4 +723,25 @@ thresh_prop_wide <- thresh_prop_tbl %>%
   dplyr::relocate(dplyr::any_of(c("Baseline", "Top 5 Texts", "All Texts")), .after = k) %>%
   round_numeric_cols(digits = 2, exclude = c("k", "Threshold"))
 
-readr::write_csv(thresh_prop_wide, "output/synth_threshold_prop_by_position_WIDE_2dp.csv")
+readr::write_csv(thresh_prop_wide, result_file("synth_threshold_prop_by_position_WIDE_2dp.csv"))
+write.csv(headline, result_file("headline_full_precision.csv"), row.names = FALSE)
+write.csv(thresh_prop_tbl, result_file("threshold_full_precision.csv"), row.names = FALSE)
+write.csv(bind_rows(lapply(obj_list, function(result) {
+  x <- result$data
+  data.frame(Model = result$label, k = 0:19, mean_SE = colMeans(x[[3]], na.rm = TRUE),
+             MAE = colMeans(x[[4]], na.rm = TRUE), signed_bias = colMeans(x[[5]], na.rm = TRUE),
+             effective_n = colSums(!is.na(x[[4]])))
+})), result_file("position_metrics_full_precision.csv"), row.names = FALSE)
+saveRDS(list(respondent_ids = all_data$ID, true_theta = all_data$true_theta,
+             variants = setNames(lapply(obj_list, function(result) {
+               data <- result$data
+               list(theta = as.matrix(data[[2]]), SE = as.matrix(data[[3]]),
+                    absolute_error = as.matrix(data[[4]]), signed_error = as.matrix(data[[5]]))
+             }), vapply(obj_list, function(result) result$label, ""))),
+        result_file("private_CAT_accuracy_paths.rds"))
+saveRDS(list(results = lapply(obj_list, function(result) {
+  data <- result$data
+  data.frame(theta = data[[2]][, 20L], SE = data[[3]][, 20L])
+}), respondent_ids = all_data$ID), result_file("private_CAT_endpoints.rds"))
+invisible(dev.off())
+cat("Held-out synthetic CAT completed.\n")

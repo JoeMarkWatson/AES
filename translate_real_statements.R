@@ -234,8 +234,8 @@ categorise_slider_vals <- function(x) {
 
 # load data
 
-api_key = suppressWarnings(read.csv(file.path(dirname(.aes_script_dir), "api_key/openai_key2.csv"), header = F))
-api_key = as.character(api_key)
+api_key <- Sys.getenv("OPENAI_API_KEY")
+if (!nzchar(api_key)) stop("Set OPENAI_API_KEY in the environment.")
 
 cdf = read_xlsx(aes_private_workbook("data_Joe_30052024.xlsx"))  # closed items and longer essay
 sc_data = read_xlsx(aes_private_workbook("data_Joe_13112024.xlsx"))  # shorter sentence completion tasks only

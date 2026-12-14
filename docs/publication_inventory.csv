@@ -1,0 +1,106 @@
+path,purpose
+.gitignore,"Research code, dependency specification, or repository configuration"
+HISTORICAL_ENGLISH.md,Research or release documentation
+README.md,Research or release documentation
+TRANSLATION_RUNS.md,Research or release documentation
+aes_inference.py,"Research code, dependency specification, or repository configuration"
+analysis_condition.R,"Research code, dependency specification, or repository configuration"
+analysis_condition_synth.R,"Research code, dependency specification, or repository configuration"
+config/deepseek.example.json,"Inactive inference configuration, prompt, or generator resource"
+config/deepseek.full.example.json,"Inactive inference configuration, prompt, or generator resource"
+config/deepseek.translated.example.json,"Inactive inference configuration, prompt, or generator resource"
+config/jev.example.json,"Inactive inference configuration, prompt, or generator resource"
+config/jev.full.example.json,"Inactive inference configuration, prompt, or generator resource"
+config/jev.qwen-translated.example.json,"Inactive inference configuration, prompt, or generator resource"
+config/openrouter.example.json,"Inactive inference configuration, prompt, or generator resource"
+config/qwen.example.json,"Inactive inference configuration, prompt, or generator resource"
+config/qwen.full.example.json,"Inactive inference configuration, prompt, or generator resource"
+config/qwen.translated.example.json,"Inactive inference configuration, prompt, or generator resource"
+data/synthetic/README.md,Screened synthetic numeric inputs or data notes
+data/synthetic/baseline_parameters.csv,Screened synthetic numeric inputs or data notes
+data/synthetic/scores_deepseek.csv,Screened synthetic numeric inputs or data notes
+data/synthetic/scores_jev.csv,Screened synthetic numeric inputs or data notes
+data/synthetic/scores_original_deepseek.csv,Screened synthetic numeric inputs or data notes
+data/synthetic/scores_qwen.csv,Screened synthetic numeric inputs or data notes
+data/synthetic/test.csv,Screened synthetic numeric inputs or data notes
+data/synthetic/train.csv,Screened synthetic numeric inputs or data notes
+docs/publication_inventory.csv,Research or release documentation
+docs/release_audit.md,Research or release documentation
+est_LLMitems.R,"Research code, dependency specification, or repository configuration"
+est_LLMitems_SYNTH.R,"Research code, dependency specification, or repository configuration"
+gen_synth_closed.R,"Research code, dependency specification, or repository configuration"
+gen_synth_qual_responses.py,"Research code, dependency specification, or repository configuration"
+human_exclusions.R,"Research code, dependency specification, or repository configuration"
+information_equivalence.R,"Research code, dependency specification, or repository configuration"
+input/degrees.txt,"Inactive inference configuration, prompt, or generator resource"
+input/hobbies.txt,"Inactive inference configuration, prompt, or generator resource"
+input/states.json,"Inactive inference configuration, prompt, or generator resource"
+make_fictional_pilot.py,"Research code, dependency specification, or repository configuration"
+merge_chunks.py,"Research code, dependency specification, or repository configuration"
+prepare_full_configs.py,"Research code, dependency specification, or repository configuration"
+prepare_mandarin_bundle.R,"Research code, dependency specification, or repository configuration"
+prepare_synthetic_scoring.py,"Research code, dependency specification, or repository configuration"
+prompts/collect_synth_essays_demogs_d2.txt,"Inactive inference configuration, prompt, or generator resource"
+prompts/scoring_prompts/score_qual_a_d2.txt,"Inactive inference configuration, prompt, or generator resource"
+prompts/scoring_prompts/score_qual_b_d2.txt,"Inactive inference configuration, prompt, or generator resource"
+prompts/scoring_prompts/score_qual_c_d2.txt,"Inactive inference configuration, prompt, or generator resource"
+prompts/scoring_prompts/score_qual_d_d2.txt,"Inactive inference configuration, prompt, or generator resource"
+reproduction/check_public_inputs.py,"Offline reproduction, validation, or environment specification"
+reproduction/figures.R,"Offline reproduction, validation, or environment specification"
+reproduction/install-r.R,"Offline reproduction, validation, or environment specification"
+reproduction/r-packages.csv,"Offline reproduction, validation, or environment specification"
+reproduction/synthetic.R,"Offline reproduction, validation, or environment specification"
+reproduction/tables.py,"Offline reproduction, validation, or environment specification"
+requirements.txt,"Research code, dependency specification, or repository configuration"
+results/conditions.csv,"Definitive aggregate results, metadata, or presentation inputs"
+results/figure_captions.md,"Definitive aggregate results, metadata, or presentation inputs"
+results/figures/Figure_2_plotted_values.csv,"Definitive aggregate results, metadata, or presentation inputs"
+results/figures/Figure_3_plotted_values.csv,"Definitive aggregate results, metadata, or presentation inputs"
+results/figures/human_plotted_values.csv,"Definitive aggregate results, metadata, or presentation inputs"
+results/figures/repeatability_plotted_values.csv,"Definitive aggregate results, metadata, or presentation inputs"
+results/figures/synthetic_plotted_values.csv,"Definitive aggregate results, metadata, or presentation inputs"
+results/provenance.csv,"Definitive aggregate results, metadata, or presentation inputs"
+results/tables/layout.json,"Definitive aggregate results, metadata, or presentation inputs"
+results/tables/table_01_metrics.csv,"Definitive aggregate results, metadata, or presentation inputs"
+results/tables/table_02_jev_a.csv,"Definitive aggregate results, metadata, or presentation inputs"
+results/tables/table_02_jev_b.csv,"Definitive aggregate results, metadata, or presentation inputs"
+results/tables/table_s1_human_a.csv,"Definitive aggregate results, metadata, or presentation inputs"
+results/tables/table_s1_human_b.csv,"Definitive aggregate results, metadata, or presentation inputs"
+results/tables/table_s1_human_c.csv,"Definitive aggregate results, metadata, or presentation inputs"
+results/tables/table_s1_human_positions.csv,"Definitive aggregate results, metadata, or presentation inputs"
+results/tables/table_s1_human_summary.csv,"Definitive aggregate results, metadata, or presentation inputs"
+results/tables/table_s2_synthetic_a.csv,"Definitive aggregate results, metadata, or presentation inputs"
+results/tables/table_s2_synthetic_b.csv,"Definitive aggregate results, metadata, or presentation inputs"
+results/tables/table_s2_synthetic_c.csv,"Definitive aggregate results, metadata, or presentation inputs"
+results/tables/table_s2_synthetic_positions.csv,"Definitive aggregate results, metadata, or presentation inputs"
+results/tables/table_s2_synthetic_summary.csv,"Definitive aggregate results, metadata, or presentation inputs"
+results/tables/table_s3_translation.csv,"Definitive aggregate results, metadata, or presentation inputs"
+results/tables/table_s4_repeatability_a.csv,"Definitive aggregate results, metadata, or presentation inputs"
+results/tables/table_s4_repeatability_b.csv,"Definitive aggregate results, metadata, or presentation inputs"
+results/tables/table_s4_repeatability_c.csv,"Definitive aggregate results, metadata, or presentation inputs"
+results/tables/table_s5_rubrics.csv,"Definitive aggregate results, metadata, or presentation inputs"
+results/tables/table_s6_tasks_a.csv,"Definitive aggregate results, metadata, or presentation inputs"
+results/tables/table_s6_tasks_b.csv,"Definitive aggregate results, metadata, or presentation inputs"
+results/tables/table_s7_candidate_flow_a.csv,"Definitive aggregate results, metadata, or presentation inputs"
+results/tables/table_s7_candidate_flow_b.csv,"Definitive aggregate results, metadata, or presentation inputs"
+results/tables/table_s8_item_parameters_a.csv,"Definitive aggregate results, metadata, or presentation inputs"
+results/tables/table_s8_item_parameters_b.csv,"Definitive aggregate results, metadata, or presentation inputs"
+results/tables/table_s9_synthetic_accuracy_tests_a.csv,"Definitive aggregate results, metadata, or presentation inputs"
+results/tables/table_s9_synthetic_accuracy_tests_b.csv,"Definitive aggregate results, metadata, or presentation inputs"
+run_approved_scoring.py,"Research code, dependency specification, or repository configuration"
+run_fictional_pilot.py,"Research code, dependency specification, or repository configuration"
+score_qualDS.py,"Research code, dependency specification, or repository configuration"
+score_qualDS_SYNTH.py,"Research code, dependency specification, or repository configuration"
+summarize_fictional_pilot.py,"Research code, dependency specification, or repository configuration"
+test_scriptSYNTH_DS.R,"Research code, dependency specification, or repository configuration"
+test_script_DS.R,"Research code, dependency specification, or repository configuration"
+tests/check_conditions.R,Offline fixture or mock test
+tests/test_aes_inference.py,Offline fixture or mock test
+tests/test_concurrency.py,Offline fixture or mock test
+tests/test_live_pilot.py,Offline fixture or mock test
+tests/test_partial_run.py,Offline fixture or mock test
+tests/test_selected_models.py,Offline fixture or mock test
+tests/test_synthetic_scoring.py,Offline fixture or mock test
+tests/test_unknown_cost.py,Offline fixture or mock test
+translate_real_statements.R,"Research code, dependency specification, or repository configuration"
+validate_real_closed.R,"Research code, dependency specification, or repository configuration"

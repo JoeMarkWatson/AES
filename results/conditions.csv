@@ -1,0 +1,18 @@
+key,dataset,analysis_role,condition,scoring_model,scoring_input,training_n,held_out_n,outcome_n
+01_Jev,Synthetic,Primary synthetic,Jev,Jev,Original synthetic English,1955,976,976
+02_DeepSeek,Synthetic,Primary synthetic,DeepSeek,DeepSeek,Original synthetic English,1955,976,976
+03_Qwen,Synthetic,Primary synthetic,Qwen,Qwen,Original synthetic English,1955,976,976
+04_Historical_DeepSeek,Synthetic,Historical synthetic (corrected),Historical DeepSeek,DeepSeek,Original synthetic English,1955,976,976
+05_Historical_English_corrected_,Human,Historical human (corrected),Historical English (corrected),DeepSeek,Archived GPT-4o-mini English translation,461,231,230
+06_DeepSeek_Mandarin,Human,Primary direct Mandarin,DeepSeek Mandarin,DeepSeek,Original Mandarin,461,231,230
+07_Jev_Mandarin,Human,Primary direct Mandarin,Jev Mandarin,Jev,Original Mandarin,461,231,230
+08_Qwen_Mandarin,Human,Primary direct Mandarin,Qwen Mandarin,Qwen,Original Mandarin,461,231,230
+09_DeepSeek_English_DeepSeek,Human,Human translation robustness,DeepSeek → English → DeepSeek,DeepSeek,DeepSeek English translation,461,231,230
+10_Qwen_English_Qwen,Human,Human translation robustness,Qwen → English → Qwen,Qwen,Qwen English translation,461,231,230
+11_Qwen_English_Jev,Human,Human translation robustness,Qwen → English → Jev,Jev,Qwen English translation,461,231,230
+12_DeepSeek_Mandarin,Human,Independent human repeatability,DeepSeek Mandarin,DeepSeek,Original Mandarin,461,231,230
+13_DeepSeek_English_DeepSeek,Human,Independent human repeatability,DeepSeek → English → DeepSeek,DeepSeek,DeepSeek English translation,461,231,230
+14_Qwen_Mandarin,Human,Independent human repeatability,Qwen Mandarin,Qwen,Original Mandarin,461,231,230
+15_Qwen_English_Qwen,Human,Independent human repeatability,Qwen → English → Qwen,Qwen,Qwen English translation,461,231,230
+16_Jev_Mandarin,Human,Independent human repeatability,Jev Mandarin,Jev,Original Mandarin,461,231,230
+17_Qwen_English_Jev,Human,Independent human repeatability,Qwen → English → Jev,Jev,Qwen English translation,461,231,230

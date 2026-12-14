@@ -1,0 +1,9 @@
+Metric,Dataset,Hypothesis,Purpose and interpretation
+Standard error of θ estimates,Both,H1,Estimation precision; lower is better.
+MAE against generating θ,Synthetic,H2,Estimation accuracy; lower is better.
+Precision threshold attainment,Both,—,Percentage achieving SE ≤ 0.30 after 10 closed-ended items.
+Information equivalence,Both,—,Text-item information in average closed-item units (θ = −2 to 2).
+Convergent validity (R²),Human,—,Squared correlation with suicidal ideation; higher is better.
+Signed bias,Synthetic,—,Mean signed estimation error; closer to zero indicates less bias.
+Mean estimated θ,Both,—,Average location of trait estimates.
+Mean absolute divergence from final Baseline,Both,—,Mean absolute difference from final Baseline trait estimates.

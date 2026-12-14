@@ -145,8 +145,8 @@ fit_iter_rem = function(ir=data_all, dropped_rows=dropped_rows_df,
 #resps = read.csv(file.path(dirname(.aes_script_dir), "cdft_trans4mini_d2.csv"))  # old file path
 resps = read.csv(file.path(dirname(.aes_script_dir), "cdft_trans4mini_essay_n_sents_d2.csv"))
 
-drop_ids = c(20651, 10383)  # both always gave 0 (before any transformation)
-resps = resps[!resps$ID %in% drop_ids, ]
+source(file.path(.aes_script_dir, "human_exclusions.R"))
+resps <- aes_exclude_human_cohort(resps, .aes_script_dir)
 closed_item_names = paste0('q', seq(1:20), 'p')
 
 # make train and test sets

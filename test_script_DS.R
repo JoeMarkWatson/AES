@@ -30,8 +30,6 @@ library(mirt)
 library(ggplot2)
 library(gridExtra)
 library(tidyverse)
-library(afex)
-library(emmeans)
 
 # # 2. Define Functions ----
 
@@ -57,8 +55,8 @@ cat_sim <- function(fit_obj, data_all) {
   closed_items <- all_items[grepl("q", all_items)]
   
   params <- coef(fit_obj, IRTpar = TRUE, simplify = TRUE)
-  itembank <- params$items
-  itembank_closed <- itembank[rownames(itembank) %in% closed_items, ]
+  # catR's dichotomous bank uses a, b, lower asymptote, and upper asymptote.
+  itembank_closed <- params$items[closed_items, c("a", "b", "g", "u"), drop = FALSE]
   
   q_just_asked_df <- create_obj(data_all)
   theta_df <- create_obj(data_all)
@@ -94,7 +92,7 @@ cat_sim <- function(fit_obj, data_all) {
         
         fso_F1_nextItem = ifelse(is.na(fso_F1), 0, fso_F1) # added 08102025
         
-        fso_ni <- nextItem(itemBank = itembank_closed, model = 'GRM', theta = fso_F1_nextItem, out = outvec)
+        fso_ni <- nextItem(itemBank = itembank_closed, model = NULL, theta = fso_F1_nextItem, out = outvec)
         closed_resps[fso_ni$item] <- data_all[r, fso_ni$name]
         outvec <- c(outvec, fso_ni$item)
       }
@@ -238,46 +236,14 @@ plot_simulation_results <- function(obj_list, color_mapping) {
   grid.arrange(grobs = plot_list, ncol = 2)
 }
 
-# Function for ANOVA
-perform_anova_analysis <- function(obj_list, data_index, dv_name, color_mapping) {
-  all_models_data <- list()
-  
-  for (model_name in names(obj_list)) {
-    model_label <- obj_list[[model_name]]$label
-    metric_data <- obj_list[[model_name]]$data[[data_index]]
-    
-    long_df <- metric_data %>%
-      mutate(Id = row_number()) %>%
-      pivot_longer(cols = -Id, names_to = "ItemStep", values_to = dv_name) %>%
-      mutate(Model = model_label, ItemNumber = as.numeric(gsub("X", "", ItemStep)) - 1)
-    
-    all_models_data[[model_name]] <- long_df
-  }
-  
-  anova_data <- bind_rows(all_models_data) %>%
-    select(Id, Model, ItemNumber, all_of(dv_name))
-  
-  anova_data$Model <- factor(anova_data$Model, levels = names(color_mapping))
-  anova_data$Id <- as.factor(anova_data$Id)
-  anova_data_filtered <- anova_data %>% filter(ItemNumber > 0, !is.na(!!sym(dv_name)))
-  
-  cat(paste("\n--- Running ANOVA for:", dv_name, "---\n"))
-  aov_results <- aov_ez(data = anova_data_filtered, dv = dv_name, id = "Id", within = c("Model", "ItemNumber"))
-  print(aov_results)
-  
-  cat(paste("\n--- Running Post-Hoc Comparisons for:", dv_name, "---\n"))
-  posthoc_results <- emmeans(aov_results, ~ Model, model = "multivariate") %>%
-    pairs(ref = "Baseline", adjust = "bonferroni")
-  
-  return(posthoc_results)
-}
-
 # # 3. Execute Analysis ----
 
 root <- paste0(dirname(.aes_script_dir), "/")
+source(file.path(.aes_script_dir, "analysis_condition.R"))
+condition <- aes_condition(.aes_script_dir)
 
 # Every execution gets a new private directory; historical outputs cannot be overwritten.
-run_parent <- file.path(dirname(.aes_script_dir), "corrected_split_evaluation")
+run_parent <- Sys.getenv("AES_CAT_OUTPUT_PARENT", condition$eval_parent)
 dir.create(run_parent, recursive = TRUE, showWarnings = FALSE, mode = "0700")
 output_dir <- tempfile(paste0(format(Sys.time(), "%Y%m%d_%H%M%S"), "_"), tmpdir = run_parent)
 stopifnot(dir.create(output_dir, mode = "0700"))
@@ -288,21 +254,24 @@ writeLines(capture.output(sessionInfo()), private_output("sessionInfo.txt"))
 file.copy(file.path(.aes_script_dir, "test_script_DS.R"), private_output("executed_script.R"), overwrite = FALSE)
 input_files <- c(file.path(root, c("cdftlm_train_pur_d2UPDATED.csv", "cdftlm_test_d2UPDATED.csv",
   "cdft_trans4mini_essay_n_sents_d2.csv", "DS_sentsOutput_4prompts_incremental_d2.csv", "ideation_df_TEMPd2.csv")),
-  file.path(.aes_script_dir, "output", c("fit_closed_d2_real.RData", "fit_bciai_incremental.RData", "fit_top5_incremental.RData")),
+  file.path(condition$model_dir, c("fit_closed_d2_real.RData", "fit_bciai_incremental.RData", "fit_top5_incremental.RData")),
   file.path(.aes_script_dir, "test_script_DS.R"))
+input_files <- c(file.path(.aes_script_dir,"analysis_condition.R"), input_files[input_files != file.path(root,"DS_sentsOutput_4prompts_incremental_d2.csv")], condition$score_file)
+settings_file <- file.path(condition$model_dir, "numerical_settings.csv")
+if (file.exists(settings_file)) {
+  input_files <- c(input_files, settings_file, file.path(condition$model_dir, "condition.rds"))
+}
 stopifnot(all(file.exists(input_files)))
-write.csv(data.frame(file = input_files, sha256 = vapply(input_files, function(f)
-  digest::digest(file = f, algo = "sha256"), character(1))), private_output("input_model_code_hashes.csv"), row.names = FALSE)
 writeLines(c(paste("Git revision:", system2("git", c("-C", shQuote(.aes_script_dir), "rev-parse", "HEAD"), stdout = TRUE)),
   paste("Working tree modified:", length(system2("git", c("-C", shQuote(.aes_script_dir), "status", "--porcelain"), stdout = TRUE)) > 0L),
   "CAT seed: 20260319; split verification seed: 0 (restored before evaluation)."), private_output("provenance.txt"))
 
 # Load models and data
-load(file.path(.aes_script_dir, "output/fit_closed_d2_real.RData"))
-load(file.path(.aes_script_dir, "output/fit_bciai_incremental.RData"))
-load(file.path(.aes_script_dir, "output/fit_top5_incremental.RData"))
+load(file.path(condition$model_dir, "fit_closed_d2_real.RData"))
+load(file.path(condition$model_dir, "fit_bciai_incremental.RData"))
+load(file.path(condition$model_dir, "fit_top5_incremental.RData"))
 closed_items_test <- read.csv(paste0(root, 'cdftlm_test_d2UPDATED.csv'))
-incremental_test <- read.csv(paste0(root, 'DS_sentsOutput_4prompts_incremental_d2.csv'))
+incremental_test <- condition$scores
 ideation_df <- read.csv(paste0(root, 'ideation_df_TEMPd2.csv'))
 closed_items <- paste0('q', c(1:15, 17:20), 'p')
 
@@ -313,13 +282,14 @@ for (df in list(training, closed_items_test, incremental_test, ideation_df, coho
   stopifnot(!anyNA(df$ID), !anyDuplicated(df$ID))
 stopifnot(nrow(training) == 461L, nrow(closed_items_test) == 231L,
   length(intersect(training$ID, closed_items_test$ID)) == 0L)
-# Use the unchanged exclusion rule from the February 2025 preparation script.
-prep <- parse(file.path(.aes_script_dir, "validate_real_closed.R"))
-exclusion_expr <- Filter(function(e) is.call(e) && is.symbol(e[[1]]) && as.character(e[[1]]) %in% c("=", "<-") &&
-  identical(e[[2]], as.name("drop_ids")), as.list(prep))
-stopifnot(length(exclusion_expr) == 1L)
-exclusion_env <- new.env(); eval(exclusion_expr[[1]], exclusion_env)
-cohort <- cohort[!cohort$ID %in% exclusion_env$drop_ids, ]
+# Apply the established exclusions from the authorised private cohort input.
+source(file.path(.aes_script_dir, "human_exclusions.R"))
+cohort <- aes_exclude_human_cohort(cohort, .aes_script_dir)
+input_files <- c(input_files, file.path(.aes_script_dir, "human_exclusions.R"),
+                 Sys.getenv("AES_HUMAN_EXCLUSIONS"))
+write.csv(data.frame(file = input_files, sha256 = vapply(input_files, function(f)
+  digest::digest(file = f, algo = "sha256"), character(1))),
+  private_output("input_model_code_hashes.csv"), row.names = FALSE)
 set.seed(0)
 expected_train <- sample(cohort$ID, round(2 * nrow(cohort) / 3), replace = FALSE)
 stopifnot(setequal(training$ID, expected_train),
@@ -378,32 +348,20 @@ pdf(private_output("real_CAT_panels.pdf"), width = 12, height = 14)
 plot_simulation_results(obj_list, color_mapping = color_map)
 invisible(dev.off())
 
-# # 5. Perform and Save ANOVA Results ----
-print("--- Performing ANOVA and Post-Hoc Tests ---")
-
-# Analysis for Estimation Precision (TSE)
-posthoc_results_precision <- perform_anova_analysis(obj_list, 3, "TSE", color_map)
-
-# --- View and Save ANOVA Results ---
-cat("\n\n--- ANOVA FINAL RESULTS: ESTIMATION PRECISION ---\n")
-print(posthoc_results_precision)
-write.csv(as.data.frame(posthoc_results_precision), private_output("real_posthoc_precision_results.csv"), row.names = FALSE)
-
 # # 6. Calculate Information Equivalence ----
 print("--- Calculating Information Equivalence ---")
+source(file.path(.aes_script_dir, "information_equivalence.R"))
 results_list <- list()
 
 # Extract the baseline average closed item info (7th element of the list)
 avg_closed_info <- obj_list$closed$data[[7]]
 theta_range <- seq(-4, 4, 0.1)
-summary_range <- theta_range >= -2 & theta_range <= 2
 
 for (model_name in names(obj_list)) {
   if (model_name == "closed") next
   
   llm_info <- obj_list[[model_name]]$data[[7]]
-  equivalence_ratio <- llm_info / (avg_closed_info + 1e-9)
-  avg_equivalence <- mean(equivalence_ratio[summary_range], na.rm = TRUE)
+  avg_equivalence <- aes_information_ratio(llm_info, avg_closed_info, theta_range)
   
   results_list[[model_name]] <- data.frame(
     Model = obj_list[[model_name]]$label,
